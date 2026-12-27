@@ -1,0 +1,68 @@
+name: Publish release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify stable tag on main
+        shell: bash
+        run: |
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git fetch origin main --no-tags
+          git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Validate native package
+        run: |
+          python - <<'PYTHON'
+          import json, os
+          from pathlib import Path
+          manifest = json.loads(Path("native/custom_components/virtual_carillon_native/manifest.json").read_text())
+          assert "v" + manifest["version"] == os.environ["GITHUB_REF_NAME"]
+          PYTHON
+          python -m pip install homeassistant==2026.12.3
+          python -m unittest discover -s native/tests -v
+          python scripts/build-native-release.py "$RUNNER_TEMP/virtual_carillon.zip" --version "${GITHUB_REF_NAME#v}"
+          mkdir -p "$RUNNER_TEMP/candidate/virtual_carillon"
+          python -m zipfile -e "$RUNNER_TEMP/virtual_carillon.zip" "$RUNNER_TEMP/candidate/virtual_carillon"
+          export CARILLON_TEST_DOMAIN=virtual_carillon
+          export CARILLON_TEST_COMPONENT="$RUNNER_TEMP/candidate/virtual_carillon"
+          python native/tests/ha_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-asset
+          path: ${{ runner.temp }}/virtual_carillon.zip
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-asset
+          path: release
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "release/virtual_carillon.zip" --verify-tag --title "Virtual Carillon $GITHUB_REF_NAME" --generate-notes
