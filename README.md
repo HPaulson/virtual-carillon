@@ -36,7 +36,7 @@ Today sensor.
 2. Download **Virtual Carillon** and restart Home Assistant when prompted.
 3. Open **Settings → Devices & services → Add integration** and select
    **Virtual Carillon**.
-4. Select your Liturgical Calendar Today sensor if you want automatic hymns.
+4. Select a Liturgical Calendar sensor if you want automatic hymns.
    Open **Configure** to set up speakers and schedules.
 
 For a manual installation, download `virtual_carillon.zip` from the
@@ -66,12 +66,10 @@ an available calendar sensor. The Hours preference does not set the playback tim
 
 ### Starting points
 
-| Routine        | Example settings                           |
-| -------------- | ------------------------------------------ |
-| Hourly chimes  | Westminster, every hour, 08:00–20:00       |
-| Angelus        | Manual, `angelus`, 12:00 and 18:00         |
-| Morning hymn   | Category, Marian, 08:00                    |
-| Feast-day hymn | Automatic, your Liturgical Calendar sensor |
+- **Hourly chimes** — Westminster, every hour, 08:00–20:00.
+- **Angelus** — Manual, `angelus`, 12:00 and 18:00.
+- **Morning hymn** — Category, Marian, 08:00.
+- **Feast-day hymn** — Automatic, your Liturgical Calendar sensor.
 
 ## Play from an automation
 
