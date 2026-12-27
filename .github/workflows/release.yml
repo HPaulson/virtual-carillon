@@ -72,7 +72,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if [[ "$GITHUB_REF_NAME" == "v1" ]]; then
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "release/virtual_carillon.zip" --clobber
+          elif [[ "$GITHUB_REF_NAME" == "v1" ]]; then
             gh release create "$GITHUB_REF_NAME" "release/virtual_carillon.zip" --verify-tag --title "Virtual Carillon $GITHUB_REF_NAME" --notes "First stable release. See the README for installation and usage."
           else
             gh release create "$GITHUB_REF_NAME" "release/virtual_carillon.zip" --verify-tag --title "Virtual Carillon $GITHUB_REF_NAME" --generate-notes

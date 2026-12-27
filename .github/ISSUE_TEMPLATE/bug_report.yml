@@ -11,9 +11,9 @@ body:
   - type: input
     attributes:
       label: Version or commit
-      placeholder: e.g. v0.1.0-beta.1 or abc1234
+      placeholder: e.g. v1 or abc1234
   - type: dropdown
     attributes:
-      label: How are you running Virtual Carillon?
+      label: Home Assistant installation type
       options:
-        [Docker Compose, Native Node.js, Home Assistant app, Home Assistant integration, Other]
+        [Home Assistant OS, Home Assistant Container, Home Assistant Core, Other]
