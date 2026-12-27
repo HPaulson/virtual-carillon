@@ -1,10 +1,12 @@
 ## Summary
 
-Describe the user-visible change, its deployment impact, and any effect on existing schedules or configuration.
+Describe the change and why it is needed.
 
-## Validation
+## Verification
 
-- [ ] `pnpm check`
-- [ ] Home Assistant integration syntax check (when Python files changed)
-- [ ] Documentation updated where needed
-- [ ] Rights and attribution documented for any added content
+- [ ] Tests and relevant validation pass
+- [ ] Documentation and screenshots are current where applicable
+
+## Screenshots
+
+Include before and after images for dashboard or interface changes.
