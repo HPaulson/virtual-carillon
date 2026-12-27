@@ -1,6 +1,6 @@
 # Repertoire sources
 
-The following additions use historical melodies. The engine stores melody
+The following settings use historical melodies. The engine stores melody
 lines and generates its own accompaniment. It does not bundle lyrics, a
 modern harmonization, or a recording. The source transcriptions below are
 secondary references. Check the historical edition and local rights before
@@ -25,13 +25,3 @@ These are instrumental tune settings. A performance pass plays the stored
 melody and may vary accompaniment. Written stanza variants are used where
 available. Lyrics and text underlay are not bundled. In particular, the COR JESU setting includes the refrain and its
 repeated closing line.
-
-## Further work
-
-Prioritize historical scores for Saint Joseph, Saint Patrick, the Guardian
-Angels, Saint Cecilia and the Apostles. For each addition, identify the
-specific edition, verify the melody and refrain against it, and record the
-source. The [1920 St. Gregory Hymnal](https://www.gutenberg.org/ebooks/23673)
-is one candidate. Its [Saint Joseph hymn](https://www.godsongs.net/2015/03/hail-holy-joseph-hail.html)
-is a candidate for transcription and review. Avoid assigning exact saint
-tags to generic hymns.

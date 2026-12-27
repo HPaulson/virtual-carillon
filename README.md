@@ -94,7 +94,9 @@ actions:
 
 ## More information
 
-- [Home Assistant setup and options](docs/native-home-assistant.md)
+- [Home Assistant setup and options](docs/home-assistant.md)
+- [Hymn selection](docs/automatic-mode.md)
+- [Actions](docs/actions.md)
 - [Repertoire sources](docs/repertoire-sources.md)
 - [Contributing](CONTRIBUTING.md)
 

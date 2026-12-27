@@ -1,16 +1,16 @@
 {
   "name": "virtual-carillon",
-  "version": "0.1.0-beta.4",
-  "description": "A virtual carillon with Catholic bells, hymn arrangements, and Home Assistant integration.",
+  "version": "1.0.0",
+  "description": "Development tools for the Virtual Carillon Home Assistant integration.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/HPaulson/virtual-carillon.git"
+    "url": "git+https://github.com/HPaulson/ha-virtual-carillon.git"
   },
   "bugs": {
-    "url": "https://github.com/HPaulson/virtual-carillon/issues"
+    "url": "https://github.com/HPaulson/ha-virtual-carillon/issues"
   },
-  "homepage": "https://github.com/HPaulson/virtual-carillon#readme",
+  "homepage": "https://github.com/HPaulson/ha-virtual-carillon#readme",
   "keywords": [
     "audio",
     "carillon",
@@ -20,32 +20,15 @@
   ],
   "type": "module",
   "packageManager": "pnpm@10.29.2",
-  "bin": {
-    "virtual-carillon": "engine/bin/virtual-carillon.mjs"
-  },
-  "files": [
-    "engine/dist",
-    "engine/bin",
-    "add-on",
-    "README.md",
-    "LICENSE"
-  ],
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "dev": "tsx engine/src/cli/index.ts server",
-    "start": "node engine/dist/cli/index.js server",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "check": "pnpm format:check && pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "check": "node scripts/check-ci.mjs",
+    "test": "python3 -m unittest discover -s native/tests -v",
     "ci:check": "node scripts/check-ci.mjs",
-    "release:check": "node scripts/check-release.mjs"
+    "release:check": "node scripts/check-release.mjs",
+    "export:native": "tsx scripts/export-native.ts"
   },
   "dependencies": {
     "commander": "^15.1.0",
@@ -62,5 +45,6 @@
     "typescript": "^6.0.3",
     "vite": "7.3.8",
     "vitest": "^5.1.2"
-  }
+  },
+  "private": true
 }

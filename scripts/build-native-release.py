@@ -1,4 +1,4 @@
-"""Build a canonical-domain HACS release candidate without changing the legacy tree."""
+"""Package the Home Assistant integration under its public domain."""
 import argparse
 import json
 from pathlib import Path
@@ -6,9 +6,10 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
-parser.add_argument("--version", default="0.2.0-rc.1")
+parser.add_argument("--version")
 args = parser.parse_args()
 source = Path(__file__).resolve().parents[1] / "native/custom_components/virtual_carillon_native"
+args.version = args.version or json.loads((source / "manifest.json").read_text())["version"]
 args.output.parent.mkdir(parents=True, exist_ok=True)
 with ZipFile(args.output, "w", ZIP_DEFLATED, compresslevel=6) as archive:
     for file in sorted(source.rglob("*")):
