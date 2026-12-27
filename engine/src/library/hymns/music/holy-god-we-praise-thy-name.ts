@@ -1,0 +1,47 @@
+import { defineHymn } from '../defineHymn.js';
+import { melody, measure, note } from '../notation/index.js';
+
+export const holyGodWePraiseThyName = defineHymn({
+  id: 'holy-god-we-praise-thy-name',
+  name: 'Holy God, We Praise Thy Name (GROSSER GOTT)',
+  liturgical: {
+    categories: ['praise', 'christological', 'holy-spirit'],
+    seasons: ['General'],
+    offices: [],
+    feasts: [],
+  },
+  notation: melody({
+    meter: { numerator: 3, denominator: 4 },
+    unitLength: 'eighth',
+    key: 'Eb',
+    tempo: 88,
+    rhythmicCharacter: 'metered',
+    measures: [
+      measure([note('Eb4', 'half'), note('Eb4', 'quarter')]),
+      measure([note('Eb4', 'quarter'), note('D4', 'quarter'), note('Eb4', 'quarter')]),
+      measure([note('F4', 'quarter'), note('G4', 'quarter'), note('F4', 'quarter')]),
+      measure([note('Eb4', 'dotted-half')], true),
+      measure([note('G4', 'half'), note('G4', 'quarter')]),
+      measure([note('G4', 'quarter'), note('F4', 'quarter'), note('Eb4', 'quarter')]),
+      measure([note('Bb4', 'quarter'), note('Ab4', 'quarter'), note('G4', 'quarter')]),
+      measure([note('G4', 'quarter'), note('F4', 'half')], true),
+      measure([note('Eb4', 'half'), note('Eb4', 'quarter')]),
+      measure([note('Eb4', 'quarter'), note('D4', 'quarter'), note('Eb4', 'quarter')]),
+      measure([note('F4', 'quarter'), note('G4', 'quarter'), note('F4', 'quarter')]),
+      measure([note('Eb4', 'dotted-half')], true),
+      measure([note('G4', 'half'), note('G4', 'quarter')]),
+      measure([note('G4', 'quarter'), note('F4', 'quarter'), note('Eb4', 'quarter')]),
+      measure([note('Bb4', 'quarter'), note('Ab4', 'quarter'), note('G4', 'quarter')]),
+      measure([note('G4', 'quarter'), note('F4', 'half')], true),
+      measure([note('F4', 'half'), note('G4', 'quarter')]),
+      measure([note('Ab4', 'half'), note('F4', 'quarter')]),
+      measure([note('G4', 'half'), note('Ab4', 'quarter')]),
+      measure([note('Bb4', 'dotted-half')], true),
+      measure([note('C5', 'half'), note('C5', 'quarter')]),
+      measure([note('Bb4', 'quarter'), note('Ab4', 'quarter'), note('G4', 'quarter')]),
+      measure([note('Ab4', 'quarter'), note('G4', 'quarter'), note('F4', 'quarter')]),
+      measure([note('Eb4', 'dotted-half')], true),
+    ],
+  }),
+  arrangement: { style: 'solemn', tonic: 'Eb3' },
+});

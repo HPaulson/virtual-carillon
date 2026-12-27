@@ -47,3 +47,6 @@ SERVICE_STOP = "stop"
 SERVICE_SELECT_HYMN = "select_hymn"
 MEDIA_SOURCE_PREFIX = "media-source://virtual_carillon/asset/"
 AUTOMATIC_HYMN_ASSET = "automatic-hymn"
+
+CONF_CALENDAR_SENSOR = "calendar_sensor"
+CONF_VERSES = "verses"

@@ -42,7 +42,7 @@ class VirtualCarillonAudioView(HomeAssistantView):
         if coordinator is None:
             return web.Response(status=503, text="Virtual Carillon is not configured")
 
-        upstream_url = f"{coordinator.url}/api/assets/{quote(asset, safe='')}/audio?distance={quote(coordinator.distance_profile, safe='')}"
+        upstream_url = f"{coordinator.url}/api/assets/{quote(asset, safe='')}/audio?distance={quote(coordinator.distance_profile, safe='')}&verses={coordinator.verses}"
         try:
             headers = dict(coordinator.headers)
             if request.headers.get("Range"):
@@ -212,6 +212,14 @@ class VirtualCarillonMediaSource(MediaSource):
 
     async def _select_automatic_hymn(self, coordinator) -> str:
         """Resolve the virtual item at playback time using today's LitCal context."""
+        from homeassistant.util import dt as dt_util
+        day = dt_util.now().date().isoformat()
+        context = {}
+        if coordinator.calendar_sensor:
+            selected = await coordinator.async_calendar_context(day)
+            if selected is None:
+                raise Unresolvable("Selected liturgical calendar is unavailable")
+            context["homeAssistantDay"] = selected
         try:
             async with async_get_clientsession(self.hass).post(
                 f"{coordinator.url}/api/hymns/select",
@@ -220,7 +228,8 @@ class VirtualCarillonMediaSource(MediaSource):
                     "strategy": "random",
                     "useLitCal": True,
                     "calendar": coordinator.litcal_calendar,
-                    "date": date.today().isoformat(),
+                    "date": day,
+                    **context,
                     "reserve": True,
                 },
                 timeout=10,

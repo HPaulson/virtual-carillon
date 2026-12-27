@@ -99,6 +99,28 @@ export class CarillonDatabase {
       ]),
     ];
   }
+  recentScheduledAssets(date: string, days = 7): string[] {
+    const start = new Date(`${date}T00:00:00Z`);
+    if (!Number.isFinite(start.getTime())) return [];
+    start.setUTCDate(start.getUTCDate() - days);
+    const rows = this.db
+      .prepare(
+        "SELECT payload FROM schedule_runs WHERE status IN ('claimed', 'completed') AND substr(slot_key, 1, 10) >= ? AND substr(slot_key, 1, 10) < ?",
+      )
+      .all(start.toISOString().slice(0, 10), date) as Array<{ payload: string }>;
+    return [
+      ...new Set(
+        rows.flatMap(({ payload }) => {
+          try {
+            const actions = JSON.parse(payload) as Array<{ asset?: string }>;
+            return actions.flatMap((action) => (action.asset ? [action.asset] : []));
+          } catch {
+            return [];
+          }
+        }),
+      ),
+    ];
+  }
   resetHymnDay(date: string, now = new Date().toISOString()) {
     this.db
       .prepare(

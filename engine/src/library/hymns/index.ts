@@ -60,6 +60,13 @@ import { whenISurveyTheWondrousCross } from './music/when-i-survey-the-wondrous-
 import { whileShepherdsWatched } from './music/while-shepherds-watched.js';
 import { winchesterNew } from './music/winchester-new.js';
 import { victimaePaschali } from './music/victimae-paschali.js';
+import { holyGodWePraiseThyName } from './music/holy-god-we-praise-thy-name.js';
+import { praiseMySoulTheKingOfHeaven } from './music/praise-my-soul-the-king-of-heaven.js';
+import { gloryBeToJesus } from './music/glory-be-to-jesus.js';
+import { toJesusHeartAllBurning } from './music/to-jesus-heart-all-burning.js';
+import { sancteMichaelArchangele } from './music/sancte-michael-archangele.js';
+import { stephaniVictoria } from './music/stephani-victoria.js';
+import { joannesPostquamSenuit } from './music/joannes-postquam-senuit.js';
 import type { HymnAsset } from './types.js';
 export type { HymnAsset } from './types.js';
 
@@ -126,7 +133,28 @@ export { whileShepherdsWatched } from './music/while-shepherds-watched.js';
 export { winchesterNew } from './music/winchester-new.js';
 export { victimaePaschali } from './music/victimae-paschali.js';
 
+export { holyGodWePraiseThyName } from './music/holy-god-we-praise-thy-name.js';
+
+export { praiseMySoulTheKingOfHeaven } from './music/praise-my-soul-the-king-of-heaven.js';
+
+export { gloryBeToJesus } from './music/glory-be-to-jesus.js';
+
+export { toJesusHeartAllBurning } from './music/to-jesus-heart-all-burning.js';
+
+export { sancteMichaelArchangele } from './music/sancte-michael-archangele.js';
+
+export { stephaniVictoria } from './music/stephani-victoria.js';
+
+export { joannesPostquamSenuit } from './music/joannes-postquam-senuit.js';
+
 export const BUILTIN_HYMNS: HymnAsset[] = [
+  joannesPostquamSenuit,
+  stephaniVictoria,
+  sancteMichaelArchangele,
+  toJesusHeartAllBurning,
+  gloryBeToJesus,
+  praiseMySoulTheKingOfHeaven,
+  holyGodWePraiseThyName,
   abideWithMe,
   aeternaChristiMunera,
   adoramusTeChriste,

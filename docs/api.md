@@ -214,3 +214,18 @@ The running server evaluates native-output schedules every five seconds. A reque
 On success, the endpoint returns `{ ok, filePath, command }`. Invalid request bodies return `400`; unknown assets or unavailable native playback return `503` and are recorded in the event history.
 
 `POST /api/stop` stops active direct playback and returns `{ "ok": true }`.
+
+## Home Assistant calendar context
+
+`POST /api/hymns/select` and `POST /api/schedule/claim` accept an optional
+`homeAssistantDay` object with `date`, `event_key`, `name`, integer
+`grade`, `season`, optional `grade_label`, optional string array `common`,
+and optional `other_events` containing the same event fields without `date`.
+The date must match the requested selection or schedule date. Omitting the
+field retains standalone calendar behavior. A null value signals an unavailable
+selected source for scheduled claims. Direct HA selection checks availability
+before submitting a request. Direct API selection with null uses neutral context.
+
+`GET /api/assets/{asset}/audio?verses=3` requests three instrumental passes
+for a synthesized hymn. The allowed range is 1–10. Render cache keys distinguish
+multi-pass performances from single-pass audio.

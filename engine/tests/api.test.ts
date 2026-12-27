@@ -523,3 +523,43 @@ describe('server-owned schedule API', () => {
     ).toBe('westminster-quarter');
   });
 });
+
+describe('Home Assistant calendar selection', () => {
+  it('uses the supplied day without contacting standalone LitCal and rejects mismatched dates', async () => {
+    const app = await createServer({
+      engine: { defaultDistanceProfile: 'half-mile' },
+      library: { list: () => [] },
+      database: { completedScheduleAssets: () => [] },
+      liturgicalCalendar: {
+        getDay: async () => {
+          throw new Error('unexpected network');
+        },
+      },
+      hymnCatalog: { selectForDay: () => ({ candidates: [], matchedBy: 'none' }) },
+    } as never);
+    const day = {
+      date: '2026-12-25',
+      event_key: 'Christmas',
+      name: 'Nativity',
+      grade: 7,
+      season: 'CHRISTMAS',
+    };
+    try {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/hymns/select',
+        payload: { date: day.date, homeAssistantDay: day },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json().day.source).toBe('home_assistant:liturgical_calendar');
+      const mismatch = await app.inject({
+        method: 'POST',
+        url: '/api/hymns/select',
+        payload: { date: '2026-12-26', homeAssistantDay: day },
+      });
+      expect(mismatch.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
+});

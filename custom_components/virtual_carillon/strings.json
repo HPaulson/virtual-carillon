@@ -38,7 +38,9 @@
         "description": "Enable or disable all saved schedules, select the LitCal calendar for Automatic routines, and choose the Home Assistant playback distance.",
         "data": {
           "schedule_enabled": "Enable schedules",
-          "litcal_calendar": "LitCal calendar",
+          "litcal_calendar": "Standalone LitCal calendar",
+          "calendar_sensor": "Liturgical Calendar Today sensor (optional)",
+          "verses": "Hymn tune passes (1–10)",
           "distance_profile": "Playback distance"
         }
       },

@@ -1,21 +1,49 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, timedelta
+from datetime import timedelta
 from urllib.parse import quote
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .const import MEDIA_SOURCE_PREFIX
+from homeassistant.util import dt as dt_util
 
 _LOGGER = logging.getLogger(__name__)
 class CarillonCoordinator(DataUpdateCoordinator):
-    def __init__(self, hass: HomeAssistant, url: str, token: str = "", *, litcal_calendar: str = "general", distance_profile: str = "half-mile"):
+    def __init__(self, hass: HomeAssistant, url: str, token: str = "", *, litcal_calendar: str = "general", distance_profile: str = "half-mile", calendar_sensor: str | None = None, verses: int = 1):
         self.url = url.rstrip("/")
         self.headers = {"Authorization": f"Bearer {token}"} if token else {}
+        self.verses = verses
+        self.calendar_sensor = calendar_sensor
+        self._calendar_cache = None
         self.litcal_calendar = litcal_calendar
         self.distance_profile = distance_profile
         super().__init__(hass, logger=_LOGGER, name="Virtual Carillon", update_interval=timedelta(seconds=30))
+
+    async def async_calendar_context(self, day: str):
+        """Return a minimal HA calendar day, or None when the selected source fails."""
+        if not self.calendar_sensor:
+            return None
+        if self._calendar_cache and self._calendar_cache[0] == day:
+            return self._calendar_cache[1]
+        try:
+            response = await self.hass.services.async_call(
+                "liturgical_calendar", "get_day",
+                {"entity_id": self.calendar_sensor, "date": day},
+                blocking=True, return_response=True,
+            )
+            raw = response["day"]
+            def event(value):
+                return {key: value[key] for key in
+                        ("event_key", "name", "grade", "grade_label", "season", "common") if key in value}
+            context = {**event(raw), "date": day,
+                       "other_events": [event(item) for item in raw.get("other_events", [])]}
+            self._calendar_cache = (day, context)
+            return context
+        except Exception as err:
+            _LOGGER.warning("Unable to read selected liturgical calendar for %s: %s", day, err)
+            return None
 
     async def _async_update_data(self):
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -30,18 +58,20 @@ class CarillonCoordinator(DataUpdateCoordinator):
             async with async_get_clientsession(self.hass).get(f"{self.url}/api/hymns", headers=self.headers, timeout=5) as response:
                 if response.status == 200:
                     status["hymns"] = (await response.json()).get("hymns", [])
-            async with async_get_clientsession(self.hass).get(
-                f"{self.url}/api/liturgical/{date.today().isoformat()}",
-                params={"calendar": self.litcal_calendar},
-                headers=self.headers,
-                timeout=5,
-            ) as response:
-                if response.status == 200:
-                    status["liturgical_day"] = (await response.json()).get("day")
-                else:
-                    _LOGGER.warning(
-                        "Unable to refresh today’s LitCal day (HTTP %s)", response.status
-                    )
+            today = dt_util.now().date().isoformat()
+            if self.calendar_sensor:
+                status["liturgical_day"] = await self.async_calendar_context(today)
+            else:
+                async with async_get_clientsession(self.hass).get(
+                    f"{self.url}/api/liturgical/{today}",
+                    params={"calendar": self.litcal_calendar},
+                    headers=self.headers,
+                    timeout=5,
+                ) as response:
+                    if response.status == 200:
+                        status["liturgical_day"] = (await response.json()).get("day")
+                    else:
+                        _LOGGER.warning("Unable to refresh today’s LitCal day (HTTP %s)", response.status)
             return status
         except Exception as err:
             raise UpdateFailed(f"Unable to reach Virtual Carillon: {err}") from err
@@ -107,7 +137,10 @@ class CarillonCoordinator(DataUpdateCoordinator):
             async with async_get_clientsession(self.hass).post(
                 f"{self.url}/api/schedule/claim",
                 headers={**self.headers, "Content-Type": "application/json"},
-                json={"at": at.isoformat()},
+                json={"at": at.isoformat(), **(
+                    {"homeAssistantDay": await self.async_calendar_context(at.date().isoformat())}
+                    if self.calendar_sensor else {}
+                )},
                 timeout=10,
             ) as response:
                 if response.status >= 300:
@@ -169,7 +202,12 @@ class CarillonCoordinator(DataUpdateCoordinator):
     ):
         from homeassistant.helpers.aiohttp_client import async_get_clientsession
         payload = {"strategy": strategy, "useLitCal": True, "calendar": self.litcal_calendar}
-        selected_date = date_value or date.today().isoformat()
+        selected_date = date_value or dt_util.now().date().isoformat()
+        if self.calendar_sensor:
+            payload["date"] = selected_date
+            payload["homeAssistantDay"] = await self.async_calendar_context(selected_date)
+            if payload["homeAssistantDay"] is None:
+                raise RuntimeError("Selected liturgical calendar is unavailable")
         if date_value is not None:
             payload["date"] = date_value
         if fixed_asset_id:

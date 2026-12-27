@@ -16,9 +16,28 @@ Use it with Home Assistant to build routines such as:
 
 You can also run the carillon on its own from the command line or connect to it through the REST API. Generated bells, signals, and hymn arrangements are rendered on demand rather than shipped as pre-recorded bell sounds. Imported recordings are played from the persistent library, and generated audio can be adjusted for different speaker setups.
 
+## Native Home Assistant release
+
+The 0.2.0 release candidate runs rendering, calendar selection and scheduling
+inside Home Assistant. It requires no separate engine, API token or server.
+Install the `virtual_carillon.zip` asset from the GitHub release through HACS,
+or extract it into `/config/custom_components/virtual_carillon/` and restart
+Home Assistant. Enable prereleases in HACS to see release candidates.
+
+For an existing server-backed installation, back up Home Assistant and export
+the server schedule first. The integration migrates saved HA options, but
+server-only schedules must be recreated in the integration. Leave native
+scheduling disabled until you have reviewed the routines and stopped the
+server scheduler. Keep the server and its data available for rollback.
+See [native setup and migration](native/README.md).
+
+## Legacy server-backed installation
+
+The instructions below apply to the 0.1 server-backed release.
+
 ## Before you install
 
-Most people will use Virtual Carillon with [Home Assistant](https://www.home-assistant.io/getting-started/), a free, self-hosted home-automation system. The included Home Assistant Integration provides a user-friendly GUI to interact with Virtual Carillon. We also provide Virtual Carillon as a standalone app for advanced users who are comfortable working from the command line and don't want to use Home Assistant.
+Use the included integration to browse, play and schedule assets in [Home Assistant](https://www.home-assistant.io/getting-started/). To run Virtual Carillon without Home Assistant, use the standalone engine from the command line.
 
 [HACS](https://hacs.xyz/docs/use/) (Home Assistant Community Store) is the recommended way to install the Home Assistant integration. The integration is stored in the standard top-level `custom_components/virtual_carillon` directory, and releases include the HACS package. If HACS is unavailable, use the manual installation fallback below.
 
@@ -42,15 +61,9 @@ Use this path when your Home Assistant installation has **Settings → Apps**. I
 3. Open the app’s **Configuration** tab. Set **API token** to a long, unique private value, choose **Save**, and restart the app if Home Assistant asks.
 4. Install the integration through HACS:
 
-   <details>
-      <summary>Video</summary>
-      <video src="https://github.com/user-attachments/assets/da14241e-d4f5-4054-9cbb-27d17f1dc4ef">
-   </details>
-   <ul>
-      <li>In HACS, open <strong>Integrations</strong>, choose the three-dot menu, and select <strong>Custom repositories</strong>.</li>
-      <li>Add <code>https://github.com/HPaulson/virtual-carillon</code> as an <strong>Integration</strong>, then choose <strong>Download</strong> for the latest release.</li>
-      <li>Restart Home Assistant when HACS asks.</li>
-   </ul>
+   - In HACS, open **Integrations**, choose the three-dot menu, and select **Custom repositories**.
+   - Add `https://github.com/HPaulson/virtual-carillon` as an **Integration**, then choose **Download** for the latest release.
+   - Restart Home Assistant when HACS asks.
 
    If HACS is unavailable, manually copy this repository’s `custom_components/virtual_carillon` directory to `/config/custom_components/virtual_carillon/`, then restart Home Assistant.
 
@@ -58,9 +71,9 @@ Use this path when your Home Assistant installation has **Settings → Apps**. I
 
    - **Engine URL:** `http://<home-assistant-ip>:9876`
    - **API token:** the value from the app’s Configuration tab
-   - **LitCal calendar:** choose the calendar Automatic routines should use
+   - **LitCal calendar:** choose the standalone calendar for Automatic routines
 
-6. Open **Configure** on the new integration. Create a short Manual routine for `test-bell` and one media player to confirm playback before adding regular schedules.
+6. Open **Configure → Settings**, enable schedules, and return to the menu. Add a Manual routine for `test-bell` and one media player at a time a few minutes ahead. Choose **Save all** and check playback.
 
 ### 2. Home Assistant Container with Docker
 
@@ -102,9 +115,9 @@ Use this path when Home Assistant itself runs in a Docker container. Virtual Car
 
    - **Engine URL:** `http://virtual-carillon:9876`
    - **API token:** `VIRTUAL_CARILLON_API_TOKEN` from `.env`
-   - **LitCal calendar:** choose the calendar Automatic routines should use
+   - **LitCal calendar:** choose the standalone calendar for Automatic routines
 
-7. Open **Configure** on the integration and test `test-bell` on one media player before creating regular schedules.
+7. Open **Configure → Settings**, enable schedules, and return to the menu. Add a Manual routine for `test-bell` on one media player at a time a few minutes ahead. Choose **Save all** and check playback.
 
 Do not run the Home Assistant app and the Compose service against the same port and data directory.
 
@@ -151,6 +164,10 @@ Use the built-in editor for simple, repetitive schedules with fixed times, days,
 
 The [Home Assistant guide](docs/home-assistant.md#create-schedules) documents every schedule field, cadence, time-window rule, category, canonical-hour preference, and volume behavior in the GUI.
 
+![Virtual Carillon schedule editor](https://github.com/user-attachments/assets/49e104b7-2921-49bc-889a-a339fa18eb89)
+
+Under **Configure → Settings**, you can also select a Liturgical Calendar Today sensor, set the playback distance, and choose 1–10 hymn tune passes. Select a sensor to use its calendar for liturgical selection. Leave it empty to use the standalone calendar. Tune passes repeat the instrumental tune for audio played through Home Assistant.
+
 ## A few good starting points
 
 | Purpose                  | Starting routine                                                           |
@@ -176,3 +193,24 @@ The guides below expand on the relevant parts of this README:
 ## License
 
 Virtual Carillon is available under the [MIT License](LICENSE).
+
+## Calendar integration and longer hymns
+
+The HA integration can use a configured Liturgical Calendar Today sensor
+for feast and season context. Select it under **Configure → Settings**.
+Standalone LitCal remains available when no sensor is selected.
+
+The same settings page offers 1–10 instrumental tune passes for longer hymn
+performances. See [automatic mode](docs/automatic-mode.md) for rotation,
+availability behavior and limitations. The current [repertoire coverage](docs/repertoire-coverage.md)
+report lists the bundled metadata.
+
+## Repertoire development
+
+See the [coverage and roadmap guide](docs/coverage-and-roadmap.md),
+[US calendar audit](docs/calendar-repertoire-us-2026.md), and
+[historical sources](docs/repertoire-sources.md).
+
+## Native Home Assistant candidate
+
+An opt-in parallel integration and a canonical HACS release candidate builder are available in [native/README.md](native/README.md). The current release and server deployment remain unchanged.

@@ -54,6 +54,8 @@ export interface HymnQuery {
   recentExclusion?: number;
   /** Hymns already played for the local schedule date. Automatic selection heavily penalises these. */
   alreadyPlayed?: string[];
+  /** Recent prior-day scheduled assets receive a mild preference penalty. */
+  recentlyPlayed?: string[];
 }
 
 export interface HymnSelection {
@@ -210,6 +212,7 @@ export class HymnCatalog {
         query.alreadyPlayed ?? (query.seed === undefined ? this.recent.get(day.date) : undefined),
       ),
     );
+    const recentlyPlayed = new Set(values(query.recentlyPlayed));
     const scored = candidates.map((asset) => {
       const tags = asset.liturgicalTags ?? assetTags(asset);
       let score = 0;
@@ -253,6 +256,10 @@ export class HymnCatalog {
         breakdown.push({ label: 'out of season', score: -45 });
       }
       const baseScore = score;
+      if (recentlyPlayed.has(normalise(asset.id))) {
+        score -= 12;
+        breakdown.push({ label: 'Recent schedule', score: -12 });
+      }
       if (alreadyPlayed.has(normalise(asset.id))) {
         score -= 1000;
         breakdown.push({ label: 'Played', score: -1000 });

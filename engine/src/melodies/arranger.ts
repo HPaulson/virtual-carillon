@@ -191,6 +191,13 @@ export function arrangeForCarillon(
     addBassLine(events, melodySource, score, shift, secondsPerBeat);
   }
 
+  // Keep generated accompaniment in the musical neighborhood of the tune.
+  // The carillon itself spans C1-E7, but that is not a useful register for
+  // every hymn: using the full instrument as an unrestricted search space is
+  // what produced the apparently random deep/high bells. The source melody
+  // remains untouched; only arrangement voices are bounded here.
+  constrainAccompanimentRegister(events, melodySource, shift);
+
   events.sort(
     (left, right) =>
       left.startSeconds - right.startSeconds || pitchToMidi(left.pitch) - pitchToMidi(right.pitch),
@@ -215,6 +222,36 @@ function convertEvent(event: ScoreNote, shift: number, secondsPerBeat: number): 
     velocity: clamp(event.velocity, 0.18, 1),
     voice: event.voice || 'melody',
   };
+}
+
+function constrainAccompanimentRegister(
+  events: CarillonEvent[],
+  melody: ScoreNote[],
+  shift: number,
+): void {
+  const melodyPitches = melody.map((event) => pitchToMidi(event.pitch) + shift);
+  const melodyLowest = Math.min(...melodyPitches);
+  const melodyHighest = Math.max(...melodyPitches);
+  const accompanimentLowest = Math.max(CARILLON_RANGE.lowestMidi, melodyLowest - 24);
+  const accompanimentHighest = Math.min(CARILLON_RANGE.highestMidi, melodyHighest + 7);
+  const finalCadenceVoices = new Set(['melody-doubling', 'cadence-octave', 'chant-octave']);
+
+  for (const event of events) {
+    if (event.voice === 'melody' || event.voice === 'chant') continue;
+    const midi = pitchToMidi(event.pitch);
+    const isFoundationVoice =
+      event.voice === 'bass' || event.voice === 'bass-restrike' || event.voice === 'bass-passing';
+    // A carillon bass is allowed to sit well below the melody; that depth is
+    // part of the instrument's character. Only the upper voices need the
+    // strict two-octave floor, otherwise a legitimate pedal would be flattened
+    // into the same register as the harmony.
+    const minimum = isFoundationVoice ? CARILLON_RANGE.lowestMidi : accompanimentLowest;
+    const maximum = finalCadenceVoices.has(event.voice)
+      ? Math.min(CARILLON_RANGE.highestMidi, melodyHighest + 12)
+      : accompanimentHighest;
+    const bounded = clampMidi(midi, minimum, maximum);
+    if (bounded !== midi) event.pitch = midiToPitch(bounded);
+  }
 }
 
 function addMeteredTexture(

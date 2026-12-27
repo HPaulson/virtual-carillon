@@ -67,6 +67,8 @@ export interface Score {
   arrangement?: ArrangementPlan;
   score?: Score;
   phrases?: number[];
+  /** Optional written stanzas after the first, in source order. */
+  additionalVerses?: Score[];
 }
 
 export interface Melody {

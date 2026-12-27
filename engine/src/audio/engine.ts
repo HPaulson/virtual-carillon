@@ -4,7 +4,8 @@ import { playWav, AudioOutput } from './outputs.js';
 import { writeWav } from './wav.js';
 import { synthesizeBell } from '../bells/synth.js';
 import { BellRenderOptions, DistanceProfile, DistanceSettings } from '../bells/types.js';
-import { arrangeForCarillon, CarillonArrangement, CarillonEvent } from '../melodies/arranger.js';
+import { CarillonArrangement, CarillonEvent } from '../melodies/arranger.js';
+import { arrangePerformance, PERFORMANCE_VERSION } from '../melodies/performance.js';
 import { Melody, pitchFrequency, scoreFromMelody, Score } from '../melodies/types.js';
 
 /** A time-based event used by clock signals and the public sequence API. */
@@ -30,6 +31,7 @@ export interface SequenceEvent {
 export interface RenderOptions {
   distance?: DistanceProfile;
   customDistance?: Partial<DistanceSettings>;
+  verses?: number;
 }
 
 export class AudioEngine {
@@ -154,7 +156,9 @@ export class AudioEngine {
   }
 
   async renderScore(key: string, score: Score, options: RenderOptions = {}): Promise<string> {
-    return this.renderArrangement(key, arrangeForCarillon(score), options);
+    const verses = options.verses ?? 1;
+    const performanceKey = verses === 1 ? key : `${key}-${PERFORMANCE_VERSION}-${verses}`;
+    return this.renderArrangement(performanceKey, arrangePerformance(score, verses), options);
   }
 
   async renderMelody(

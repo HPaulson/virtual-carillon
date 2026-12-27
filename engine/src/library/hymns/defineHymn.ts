@@ -31,6 +31,13 @@ export function defineHymn(definition: HymnDefinition): HymnAsset {
     // winning before Ordinary Time or another actual season.
     categories: liturgical.categories,
     feasts: liturgical.feasts,
+    saints: liturgical.saints?.map((id) =>
+      id
+        .replace(/([a-z])([A-Z])/g, '$1-$2')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, ''),
+    ),
     // Solemnity/memorial are celebration ranks supplied by LitCal. They are
     // not intrinsic hymn properties; feast association remains in `feasts`.
     offices: offices.map(toOfficeId),
@@ -70,6 +77,25 @@ export function defineHymn(definition: HymnDefinition): HymnAsset {
               : imported.score.events,
           arrangement,
           phrases: phrases.length ? phrases : undefined,
+          additionalVerses: definition.verseNotations?.map((notation) => {
+            const verse = parseAbc(
+              notationToAbc(notation, { id: definition.id }),
+              definition.id,
+            ).score;
+            if (!verse) throw new Error(`Invalid verse in ${definition.id}`);
+            return {
+              ...verse,
+              tempoBpm: notation.tempo ?? definition.notation.tempo ?? verse.tempoBpm,
+              mode: notation.mode,
+              rhythmicCharacter: notation.rhythmicCharacter ?? rhythmicCharacter,
+              events:
+                rhythmicCharacter === 'free'
+                  ? verse.events.map((event) => ({ ...event, velocity: 0.84, voice: 'chant' }))
+                  : verse.events,
+              arrangement,
+              phrases: notationPhraseBeats(notation),
+            };
+          }),
         }
       : undefined,
   };

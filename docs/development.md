@@ -237,3 +237,33 @@ node engine/dist/cli/index.js hymn-order --count 3
 ```
 
 `test` renders representative bells, signals, chant, and hymns under the configured data directory’s `cache/` folder. Native playback needs a local audio backend and is separate from the Docker/Home Assistant path. For a Home Assistant smoke test, add the integration, confirm the status sensor is `online`, play `test-bell` from the media browser, create a Manual test routine a few minutes ahead, then test Westminster and Automatic mode. Remove or disable the test routine afterward.
+
+## Repertoire review
+
+Regenerate the coverage report with
+`node --import tsx scripts/repertoire-audit.ts > docs/repertoire-coverage.md`.
+See [repertoire sources](repertoire-sources.md) for the latest additions.
+Review each tune against a documented historical score before adding it.
+Record the edition, publication date, page, tune name, transcription source
+and any rights restrictions. Check translations and arrangements separately.
+The [1920 St. Gregory Hymnal](https://www.gutenberg.org/ebooks/23673) is a
+candidate historical source for future Catholic repertoire batches. Verify
+the particular score and jurisdiction before bundling it.
+
+Test phrase boundaries, melody range, cadence and duration for every new tune.
+Use the existing arranger for accompaniment and listen to both single and
+multi-pass renders. Review minor-feast coverage against actual calendar keys.
+
+### Next repertoire batch
+
+The coverage audit currently finds one angel-tagged asset, one martyr-tagged
+asset and no saint-specific tags. Review these gaps first. Candidate subjects
+include Saint Michael, the Guardian Angels, Saint Joseph, Saint Cecilia,
+Saint Francis of Assisi and the Apostles. Prioritize distinct tunes and verify
+their association with the celebration before assigning an exact saint tag.
+
+The 1920 St. Gregory Hymnal provides a historical score collection. Its
+Sacred Heart section includes hymn 64 _O Heart of Jesus, Purest Heart_,
+hymn 65 _O Dearest Love Divine_, and hymn 67 _All Ye Who Seek a Comfort Sure_.
+These are transcription candidates and have not been added to the catalog.
+Check the original score, tune identity and any individual permissions.

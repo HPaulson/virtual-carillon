@@ -162,7 +162,7 @@ describe('authentic content model', () => {
   it('represents Angelus and Office entries as bell signals, not invented melodies', () => {
     const angelus = BUILTIN_ASSETS.find((asset) => asset.id === 'angelus');
     expect(angelus?.contentKind).toBe('traditional');
-    expect(angelus?.events).toHaveLength(9);
+    expect(angelus?.events).toHaveLength(18);
     expect(new Set(angelus?.events?.map((event) => event.frequency)).size).toBe(1);
     for (const id of [
       'divine-office-matins',
@@ -206,5 +206,73 @@ describe('authentic content model', () => {
     expect(imported.source).toBe('user');
     expect(library.list().some((asset) => asset.id === imported.id)).toBe(true);
     expect(await library.resolveAndRender(imported.id)).toContain(imported.id);
+  });
+});
+
+describe('historical repertoire additions', () => {
+  it('registers complete instrumental tunes and their liturgical tags', () => {
+    const expected = [
+      ['holy-god-we-praise-thy-name', 'holy-spirit'],
+      ['praise-my-soul-the-king-of-heaven', 'psalm'],
+      ['glory-be-to-jesus', 'passion'],
+      ['to-jesus-heart-all-burning', 'christological'],
+    ] as const;
+    for (const [id, category] of expected) {
+      const hymn = BUILTIN_HYMNS.find((asset) => asset.id === id);
+      expect(hymn, id).toBeDefined();
+      expect(hymn!.liturgicalTags.categories).toContain(category);
+      expect(hymn!.melody.notes.length).toBeGreaterThan(20);
+      expect(hymn!.melody.score?.phrases?.length).toBeGreaterThanOrEqual(3);
+    }
+    expect(
+      BUILTIN_HYMNS.find((asset) => asset.id === 'to-jesus-heart-all-burning')?.liturgicalTags
+        .feasts,
+    ).toContain('sacred-heart-of-jesus');
+  });
+});
+
+describe('saint-specific written stanzas', () => {
+  it('matches Saint Stephen and retains ten written stanzas', () => {
+    const hymn = BUILTIN_HYMNS.find((asset) => asset.id === 'stephani-victoria');
+    expect(hymn?.liturgicalTags.saints).toContain('st-stephen-protomartyr');
+    expect(hymn?.melody.score?.additionalVerses).toHaveLength(9);
+    expect(
+      new Set(hymn?.melody.score?.additionalVerses?.map((verse) => verse.events.length)).size,
+    ).toBeGreaterThan(1);
+  });
+});
+
+import { HymnCatalog } from '../src/library/catalog.js';
+import { dayFromHomeAssistant } from '../src/liturgical/litcal.js';
+
+describe('saint-specific automatic selection', () => {
+  it('recognizes the calendar key for Saint Stephen', () => {
+    const day = dayFromHomeAssistant({
+      date: '2026-12-26',
+      event_key: 'StStephenProtomartyr',
+      name: 'Saint Stephen, The First Martyr',
+      grade: 4,
+      season: 'CHRISTMAS',
+      common: ['Martyrs'],
+    });
+    expect(day).toBeDefined();
+    const selection = new HymnCatalog(BUILTIN_HYMNS).selectForDay(day!);
+    expect(selection.asset?.id).toBe('stephani-victoria');
+    expect(selection.matchedBy).toBe('saint');
+  });
+});
+
+describe('exact calendar feast identifiers', () => {
+  it('selects the Lourdes hymn for the LitCal event key', () => {
+    const day = dayFromHomeAssistant({
+      date: '2026-02-11',
+      event_key: 'OurLadyOfLourdes',
+      name: 'Our Lady of Lourdes',
+      grade: 2,
+      season: 'ORDINARY_TIME',
+    });
+    const selection = new HymnCatalog(BUILTIN_HYMNS).selectForDay(day!);
+    expect(selection.asset?.id).toBe('ave-de-lourdes');
+    expect(selection.matchedBy).toBe('exact-feast');
   });
 });
