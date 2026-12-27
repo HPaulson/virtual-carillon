@@ -99,3 +99,38 @@ curl -H "Authorization: Bearer $VIRTUAL_CARILLON_API_TOKEN" \
 ```
 
 See the [HTTP API reference](api.md#litcal-and-hymn-selection) for request fields and response details. The point values are part of the current catalog behavior and may change in a future release.
+
+## Home Assistant calendar source
+
+In Virtual Carillon's configuration options, open **Settings** and select the
+Liturgical Calendar **Today** sensor. Virtual Carillon calls
+`liturgical_calendar.get_day` for the local date using that sensor's calendar
+entry. National and diocesan selections follow the selected entry. Leave the
+sensor empty to continue using the engine's standalone LitCal calendar setting.
+
+The selected HA calendar is authoritative. A failed lookup prevents
+calendar-dependent scheduled selection and automatic media resolution.
+The HA adapter caches a successful response until the local date changes.
+Manual playback and routines without calendar conditions remain available.
+
+## Rotation and performance length
+
+Automatic selection retains the existing daily repeat protection. Scheduled
+assets from the preceding seven days receive a small scoring penalty. This
+history covers claimed or completed schedules and does not track every
+external speaker playback.
+
+The **Hymn tune passes** setting controls HA-proxied hymn rendering. One pass
+preserves the existing performance. Two to ten passes repeat the complete
+stored tune with contrasting accompaniment and a final cadence. Free-rhythm
+chant retains its modal texture. When a hymn has written stanza variants,
+the engine plays them in source order. Otherwise it repeats the stored tune.
+The engine does not infer missing verses or text underlay. For example,
+Stephani Victoria has ten written stanzas. Check the source ledger before
+treating every pass as a distinct textual stanza.
+
+The standalone audio endpoint also accepts `?verses=1` through `?verses=10`.
+Other assets are unaffected. Longer renders consume more memory and disk space.
+
+HA playback and schedule timing should be checked when increasing the pass
+count. Existing schedule delays remain unchanged and may overlap longer audio.

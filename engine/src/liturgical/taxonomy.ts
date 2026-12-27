@@ -68,6 +68,30 @@ export const LITURGICAL_FEASTS = {
   'dedication-of-a-church': 'Dedication of a Church',
 } as const;
 
+// Exact LitCal identifiers avoid relying on English display-name wording.
+const FEAST_BY_EVENT_KEY: Readonly<Record<string, LiturgicalFeastId>> = {
+  MaryMotherOfGod: 'mary-mother-of-god',
+  Epiphany: 'epiphany-of-the-lord',
+  BaptismLord: 'baptism-of-the-lord',
+  Presentation: 'purification-of-the-lord',
+  OurLadyOfLourdes: 'our-lady-of-lourdes',
+  Annunciation: 'annunciation',
+  Ascension: 'ascension-of-the-lord',
+  Pentecost: 'pentecost',
+  Trinity: 'trinity-sunday',
+  CorpusChristi: 'corpus-christi',
+  SacredHeart: 'sacred-heart-of-jesus',
+  Assumption: 'assumption-of-mary',
+  NativityVirginMary: 'nativity-of-mary',
+  QueenshipMary: 'queenship-of-mary',
+  OurLadyOfSorrows: 'our-lady-of-sorrows',
+  ImmaculateConception: 'immaculate-conception',
+  ExaltationCross: 'exaltation-of-the-holy-cross',
+  AllSaints: 'all-saints',
+  AllSouls: 'all-souls',
+  ChristKing: 'christ-the-king',
+};
+
 export type LiturgicalSeasonId = keyof typeof LITURGICAL_SEASONS;
 export type LiturgicalSeasonName = (typeof LITURGICAL_SEASONS)[LiturgicalSeasonId];
 export type LiturgicalSeasonInput = LiturgicalSeasonId | LiturgicalSeasonName;
@@ -161,6 +185,8 @@ export function inferLiturgicalTags(input: {
   const addFeast = (...values: LiturgicalFeastId[]) => tags.feasts.push(...values);
   const addSaint = (...values: string[]) => tags.saints.push(...values);
   const addSeason = (value: LiturgicalSeasonId) => tags.seasons.push(value);
+  const exactFeast = input.key ? FEAST_BY_EVENT_KEY[input.key] : undefined;
+  if (exactFeast) addFeast(exactFeast);
 
   // LitCal does not expose a stable project-level saint taxonomy. Preserve a
   // deterministic identity when the event looks like a saint celebration so

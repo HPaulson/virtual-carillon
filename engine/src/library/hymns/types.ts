@@ -13,6 +13,8 @@ export interface HymnLiturgicalMetadata {
   seasons?: LiturgicalSeasonInput[];
   offices?: LiturgicalOfficeInput[];
   feasts?: LiturgicalFeastId[];
+  /** Stable LitCal event keys normalized to lowercase hyphenated IDs. */
+  saints?: string[];
   solemnities?: LiturgicalFeastId[];
 }
 
@@ -35,5 +37,6 @@ export interface HymnDefinition {
   name: string;
   liturgical?: HymnLiturgicalMetadata;
   notation: HymnNotation;
+  verseNotations?: HymnNotation[];
   arrangement: ArrangementPlan;
 }

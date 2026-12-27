@@ -3,12 +3,17 @@ import { timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { z } from 'zod';
 import { AudioEngine } from '../audio/engine.js';
+import { MAX_HYMN_PASSES } from '../melodies/performance.js';
 import { bluetoothStatus, discoverOutputs } from '../audio/outputs.js';
 import { AssetLibrary } from '../library/library.js';
 import { HymnCatalog, HymnQuery } from '../library/catalog.js';
 import { CarillonDatabase } from '../database/db.js';
 import { platformSummary } from '../configuration/config.js';
-import { LiturgicalCalendarClient, LiturgicalDay } from '../liturgical/litcal.js';
+import {
+  dayFromHomeAssistant,
+  LiturgicalCalendarClient,
+  LiturgicalDay,
+} from '../liturgical/litcal.js';
 import { conditionMatches, LiturgicalCondition, toHymnQuery } from '../liturgical/resolver.js';
 import {
   DEFAULT_SCHEDULE_CONFIG,
@@ -45,6 +50,7 @@ const PlaySchema = z.object({
 const AudioQuerySchema = z
   .object({
     distance: PlaySchema.shape.distance,
+    verses: z.coerce.number().int().min(1).max(MAX_HYMN_PASSES).optional(),
   })
   .strict();
 const LiturgicalSelectionSchema = z.object({
@@ -70,18 +76,35 @@ const HymnQuerySchema = z.object({
   seed: z.union([z.string(), z.number()]).optional(),
   recentExclusion: z.number().int().min(0).optional(),
 });
+const CalendarEventSchema = z.object({
+  event_key: z.string().min(1).max(256),
+  name: z.string().min(1).max(512),
+  grade: z.number().int(),
+  grade_label: z.string().max(256).optional(),
+  season: z.string().min(1).max(128),
+  common: z.array(z.string().max(256)).max(30).optional(),
+});
+const HomeAssistantDaySchema = CalendarEventSchema.extend({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  other_events: z.array(CalendarEventSchema).max(50).optional(),
+});
+type HomeAssistantDay = z.infer<typeof HomeAssistantDaySchema>;
 const HymnSelectSchema = LiturgicalSelectionSchema.extend({
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  homeAssistantDay: HomeAssistantDaySchema.nullable().optional(),
   useLitCal: z.boolean().optional(),
   calendar: z.enum(['general', 'US', 'IT', 'NL', 'VA', 'CA']).optional(),
   // Home Assistant's media-source resolver can reserve the selected hymn
   // before it requests the audio.
   reserve: z.boolean().optional(),
 });
-const ScheduleClaimSchema = z.object({ at: z.string().min(1) });
+const ScheduleClaimSchema = z.object({
+  at: z.string().min(1),
+  homeAssistantDay: HomeAssistantDaySchema.nullable().optional(),
+});
 const ScheduleCompleteSchema = z.object({
   slotKey: z.string().min(1),
   status: z.enum(['completed', 'failed']),
@@ -193,6 +216,7 @@ export async function createServer(services: ServerServices): Promise<FastifyIns
         services,
         hymnCatalog,
         'home_assistant',
+        parsed.data.homeAssistantDay,
       );
       if (!result.actions.length)
         return { due: false, actions: [], diagnostics: result.diagnostics };
@@ -366,12 +390,25 @@ export async function createServer(services: ServerServices): Promise<FastifyIns
   app.post('/api/hymns/select', async (request, reply) => {
     const parsed = HymnSelectSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.flatten() });
-    const { date, useLitCal = true, calendar = 'general', reserve = false, ...input } = parsed.data;
+    const {
+      date,
+      homeAssistantDay,
+      useLitCal = true,
+      calendar = 'general',
+      reserve = false,
+      ...input
+    } = parsed.data;
     const selectedDate = date ?? localDate(new Date());
-    const day = useLitCal
-      ? ((await services.liturgicalCalendar?.getDay(selectedDate, calendar)) ??
-        neutralLiturgicalDay(selectedDate))
-      : neutralLiturgicalDay(selectedDate);
+    if (homeAssistantDay && homeAssistantDay.date !== selectedDate)
+      return reply.code(400).send({ error: 'Calendar date does not match selection date' });
+    const day =
+      homeAssistantDay !== undefined
+        ? ((homeAssistantDay ? dayFromHomeAssistant(homeAssistantDay) : undefined) ??
+          neutralLiturgicalDay(selectedDate))
+        : useLitCal
+          ? ((await services.liturgicalCalendar?.getDay(selectedDate, calendar)) ??
+            neutralLiturgicalDay(selectedDate))
+          : neutralLiturgicalDay(selectedDate);
     const condition: LiturgicalCondition = input;
     if (!conditionMatches(day, condition)) {
       return {
@@ -381,6 +418,7 @@ export async function createServer(services: ServerServices): Promise<FastifyIns
     }
     const query = toHymnQuery(condition);
     query.alreadyPlayed = services.database.completedScheduleAssets?.(selectedDate) ?? [];
+    query.recentlyPlayed = services.database.recentScheduledAssets?.(selectedDate) ?? [];
     const selection = hymnCatalog.selectForDay(day, query);
     if (reserve && selection.asset) {
       services.database.addEvent({ asset: selection.asset.id, status: 'started' });
@@ -434,6 +472,7 @@ async function scheduledPlaybacks(
   services: ServerServices,
   hymnCatalog: HymnCatalog,
   runner: ScheduleRunner,
+  homeAssistantDay?: HomeAssistantDay | null,
 ): Promise<{ actions: SchedulePlayback[]; diagnostics: ScheduleDiagnostic[] }> {
   if (!config.enabled) return { actions: [], diagnostics: [] };
 
@@ -476,6 +515,7 @@ async function scheduledPlaybacks(
         hymnCatalog,
         reservedHymns,
         routine.name,
+        homeAssistantDay,
       );
       diagnostics.push(...resolved.diagnostics);
       if (!resolved.asset) continue;
@@ -604,20 +644,28 @@ async function resolveScheduleAsset(
   hymnCatalog: HymnCatalog,
   reservedHymns: Set<string> = new Set(),
   routineName = 'Scheduled hymn',
+  homeAssistantDay?: HomeAssistantDay | null,
 ): Promise<ResolvedScheduleAsset> {
   if (action.type === 'play') return { asset: action.asset, diagnostics: [] };
 
   const automatic = !action.categoryIds?.length;
   const needsLitCal =
     automatic || Boolean(action.seasons?.length || action.rank || action.feastIds?.length);
-  const liturgicalDay = needsLitCal
-    ? await services.liturgicalCalendar?.getDay(date, config.litcal.calendar)
-    : undefined;
+  const liturgicalDay = !needsLitCal
+    ? undefined
+    : homeAssistantDay !== undefined
+      ? homeAssistantDay?.date === date
+        ? dayFromHomeAssistant(homeAssistantDay)
+        : undefined
+      : await services.liturgicalCalendar?.getDay(date, config.litcal.calendar);
   const diagnostics: ScheduleDiagnostic[] = [];
-  if (automatic && !liturgicalDay) {
+  if (needsLitCal && !liturgicalDay) {
     diagnostics.push({
       level: 'error',
-      message: `Automatic routine “${routineName}” could not obtain a LitCal day for ${date} using the ${config.litcal.calendar} calendar. Check the LitCal connection and try again.`,
+      message:
+        homeAssistantDay === undefined
+          ? `Automatic routine “${routineName}” could not obtain a LitCal day for ${date} using the ${config.litcal.calendar} calendar. Check the LitCal connection and try again.`
+          : `Routine “${routineName}” could not obtain the selected Home Assistant calendar day for ${date}. Check the configured calendar connection.`,
     });
     return { diagnostics };
   }
@@ -627,6 +675,7 @@ async function resolveScheduleAsset(
   query.alreadyPlayed = [
     ...new Set([...(services.database.completedScheduleAssets?.(date) ?? []), ...reservedHymns]),
   ];
+  query.recentlyPlayed = services.database.recentScheduledAssets?.(date) ?? [];
   const selection = hymnCatalog.selectForDay(day, query);
   const asset = selection.asset;
   if (!asset) {

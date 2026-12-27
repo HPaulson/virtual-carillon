@@ -1,0 +1,14 @@
+{
+  "domain": "virtual_carillon_native",
+  "name": "Virtual Carillon Native",
+  "version": "0.2.0-rc.1",
+  "documentation": "https://github.com/HPaulson/virtual-carillon",
+  "issue_tracker": "https://github.com/HPaulson/virtual-carillon/issues",
+  "codeowners": [],
+  "config_flow": true,
+  "iot_class": "local_push",
+  "after_dependencies": ["liturgical_calendar"],
+  "requirements": [],
+  "dependencies": ["http", "media_source"],
+  "single_config_entry": true
+}

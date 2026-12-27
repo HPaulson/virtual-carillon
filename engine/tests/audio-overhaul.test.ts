@@ -393,6 +393,54 @@ describe('large carillon audio layer', () => {
     }
   });
 
+  it('keeps generated color voices near the tune in both register extremes', () => {
+    const cases = [
+      { id: 'low-metered', pitches: ['C3', 'D3', 'E3', 'G3', 'E3'], style: 'chorale' as const },
+      { id: 'high-metered', pitches: ['G5', 'A5', 'B5', 'D6', 'B5'], style: 'chorale' as const },
+    ];
+
+    for (const testCase of cases) {
+      const score: Score = {
+        id: testCase.id,
+        name: testCase.id,
+        tempoBpm: 72,
+        meter: { numerator: 4, denominator: 4 },
+        ppq: 480,
+        rhythmicCharacter: 'metered',
+        arrangement: { style: testCase.style, tonic: testCase.pitches[0] },
+        events: testCase.pitches.map((pitch, index) => ({
+          pitch,
+          startBeat: index * 2,
+          durationBeats: 2,
+          velocity: 0.8,
+          voice: 'melody',
+        })),
+      };
+      const arrangement = arrangeForCarillon(score, {
+        melodyTargetLow: pitchToMidi(testCase.pitches[0]),
+        melodyTargetHigh: pitchToMidi(testCase.pitches.at(-1)!),
+      });
+      const melodyMidi = arrangement.events
+        .filter((event) => event.voice === 'melody')
+        .map((event) => pitchToMidi(event.pitch));
+      const colorMidi = arrangement.events
+        .filter(
+          (event) =>
+            event.voice !== 'melody' &&
+            !event.voice.startsWith('bass') &&
+            !event.voice.startsWith('chant') &&
+            event.voice !== 'cadence-octave' &&
+            event.voice !== 'melody-doubling',
+        )
+        .map((event) => pitchToMidi(event.pitch));
+
+      expect(Math.min(...colorMidi), testCase.id).toBeGreaterThanOrEqual(
+        Math.min(...melodyMidi) - 24,
+      );
+      expect(Math.max(...colorMidi), testCase.id).toBeLessThanOrEqual(Math.max(...melodyMidi) + 7);
+    }
+  });
+
   it('gives the hymn catalog distinct, genuinely polyphonic settings', () => {
     expect(BUILTIN_HYMNS.length).toBeGreaterThanOrEqual(35);
     const styles = new Set(BUILTIN_HYMNS.map((hymn) => hymn.melody.arrangement?.style));

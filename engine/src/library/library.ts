@@ -51,8 +51,8 @@ const PITCHES = {
 };
 
 export const WESTMINSTER_BEAT_SECONDS = 0.62;
-/** Big Ben's documented Westminster hour-bell note is E3. */
-export const WESTMINSTER_HOUR_FREQUENCY = PITCHES.E3;
+/** Speaker-friendly voicing of the Westminster hour bell, above the sub-bass. */
+export const WESTMINSTER_HOUR_FREQUENCY = PITCHES.G3;
 export const WESTMINSTER_PHRASES = {
   Q1: ['G#4', 'F#4', 'E4', 'B3'],
   Q2: ['E4', 'G#4', 'F#4', 'B3'],
@@ -133,21 +133,33 @@ function westminsterAsset(
   };
 }
 
-function angelusEvents(groups: number[]): SequenceEvent[] {
+function angelusEvents(groups: number[], finalPeal = false): SequenceEvent[] {
   const events: SequenceEvent[] = [];
   let offset = 0;
-  for (const count of groups) {
+  for (const [groupIndex, count] of groups.entries()) {
     for (let index = 0; index < count; index++)
       events.push({
-        offset: offset + index * 1.05,
-        frequency: 220,
-        preset: 'large',
+        offset: offset + index * 1.4,
+        frequency: PITCHES.F4,
+        preset: 'medium',
         duration: 4.6,
         kind: 'strike',
         gain: 0.9,
       });
-    offset += count * 1.05 + 4.2;
+    // Leave room for the prayer between the three toll groups, with a shorter
+    // pause before an optional final peal.
+    offset += count * 1.4 + (groupIndex < groups.length - 1 ? 15 : finalPeal ? 5 : 15);
   }
+  if (finalPeal)
+    for (let index = 0; index < 9; index++)
+      events.push({
+        offset: offset + index * 1.2,
+        frequency: PITCHES.F4,
+        preset: 'medium',
+        duration: 4.6,
+        kind: 'strike',
+        gain: 0.9,
+      });
   return events;
 }
 
@@ -287,8 +299,8 @@ export const BUILTIN_ASSETS: AssetDefinition[] = [
     type: 'sequence',
     source: 'generated',
     contentKind: 'traditional',
-    events: angelusEvents([3, 3, 3]),
-    duration: sequenceDuration(angelusEvents([3, 3, 3])),
+    events: angelusEvents([3, 3, 3], true),
+    duration: sequenceDuration(angelusEvents([3, 3, 3], true)),
     instrument: 'tower-bell',
     tags: ['Angelus', 'Bell', 'Traditional'],
     description:

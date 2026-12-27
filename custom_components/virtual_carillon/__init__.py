@@ -8,6 +8,8 @@ import voluptuous as vol
 
 from .const import (
     CONF_LITCAL_CALENDAR,
+    CONF_CALENDAR_SENSOR,
+    CONF_VERSES,
     CONF_DISTANCE_PROFILE,
     CONF_TOKEN,
     DOMAIN,
@@ -96,6 +98,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         entry.data.get(CONF_TOKEN, ""),
         litcal_calendar=options.get(CONF_LITCAL_CALENDAR, DEFAULT_LITCAL_CALENDAR),
         distance_profile=options.get(CONF_DISTANCE_PROFILE, DEFAULT_DISTANCE_PROFILE),
+        calendar_sensor=options.get(CONF_CALENDAR_SENSOR),
+        verses=options.get(CONF_VERSES, 1),
     )
     await coordinator.async_config_entry_first_refresh()
     hass.data[DOMAIN][entry.entry_id] = coordinator

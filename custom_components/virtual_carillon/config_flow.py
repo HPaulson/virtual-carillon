@@ -18,6 +18,8 @@ from .const import (
     CONF_CATEGORY_IDS,
     CONF_DISTANCE_PROFILE,
     CONF_LITCAL_CALENDAR,
+    CONF_CALENDAR_SENSOR,
+    CONF_VERSES,
     CONF_MEDIA_PLAYERS,
     CONF_NOT_AFTER,
     CONF_NOT_BEFORE,
@@ -169,11 +171,15 @@ class VirtualCarillonOptionsFlow(config_entries.OptionsFlow):
         self._schedule: dict[str, Any] | None = None
         self._assets: list[dict[str, Any]] = []
         self._distance_profile = DEFAULT_DISTANCE_PROFILE
+        self._calendar_sensor = None
+        self._verses = 1
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         if self._schedule is None:
             existing = {**self.config_entry.data, **self.config_entry.options}
             self._distance_profile = existing.get(CONF_DISTANCE_PROFILE, DEFAULT_DISTANCE_PROFILE)
+            self._calendar_sensor = existing.get(CONF_CALENDAR_SENSOR)
+            self._verses = existing.get(CONF_VERSES, 1)
             schedule = existing.get(CONF_SCHEDULE)
             if not schedule:
                 schedule = await self._async_get_schedule()
@@ -204,6 +210,8 @@ class VirtualCarillonOptionsFlow(config_entries.OptionsFlow):
                 "calendar": user_input[CONF_LITCAL_CALENDAR],
             }
             self._distance_profile = user_input[CONF_DISTANCE_PROFILE]
+            self._calendar_sensor = user_input.get(CONF_CALENDAR_SENSOR)
+            self._verses = user_input[CONF_VERSES]
             return await self.async_step_init()
         return self.async_show_form(
             step_id="global",
@@ -211,6 +219,10 @@ class VirtualCarillonOptionsFlow(config_entries.OptionsFlow):
                 vol.Required("schedule_enabled", default=self._schedule["enabled"]): selector.BooleanSelector(),
                 vol.Required(CONF_LITCAL_CALENDAR, default=self._schedule["litcal"]["calendar"]): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=list(LITCAL_CALENDARS))
+                ),
+                vol.Required(CONF_VERSES, default=self._verses): vol.All(vol.Coerce(int), vol.Range(min=1, max=10)),
+                vol.Optional(CONF_CALENDAR_SENSOR, description={"suggested_value": self._calendar_sensor}): selector.EntitySelector(
+                    selector.EntitySelectorConfig(filter=[{"domain": "sensor", "integration": "liturgical_calendar"}])
                 ),
                 vol.Required(CONF_DISTANCE_PROFILE, default=self._distance_profile): selector.SelectSelector(
                     selector.SelectSelectorConfig(options=[
@@ -372,6 +384,8 @@ class VirtualCarillonOptionsFlow(config_entries.OptionsFlow):
                 CONF_SCHEDULE: deepcopy(self._schedule),
                 CONF_LITCAL_CALENDAR: self._schedule["litcal"]["calendar"],
                 CONF_DISTANCE_PROFILE: self._distance_profile,
+                CONF_VERSES: self._verses,
+                **({CONF_CALENDAR_SENSOR: self._calendar_sensor} if self._calendar_sensor else {}),
             },
         )
 

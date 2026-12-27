@@ -108,3 +108,21 @@ describe('carillon database schedule state', () => {
     await rm(directory, { recursive: true, force: true });
   });
 });
+
+describe('prior-day rotation', () => {
+  it('includes only claimed or completed schedules in the preceding window', async () => {
+    const directory = await mkdtemp(path.join(tmpdir(), 'carillon-rotation-'));
+    const db = new CarillonDatabase(path.join(directory, 'test.sqlite'));
+    try {
+      db.claimScheduleRun('2026-12-20T08:00|a', JSON.stringify([{ asset: 'recent' }]));
+      db.claimScheduleRun('2026-12-19T08:00|a', JSON.stringify([{ asset: 'old' }]));
+      db.claimScheduleRun('2026-12-27T08:00|a', JSON.stringify([{ asset: 'today' }]));
+      db.claimScheduleRun('2026-12-22T08:00|a', JSON.stringify([{ asset: 'failed' }]));
+      db.completeScheduleRun('2026-12-22T08:00|a', 'failed');
+      expect(db.recentScheduledAssets('2026-12-27')).toEqual(['recent']);
+    } finally {
+      db.db.close();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+});

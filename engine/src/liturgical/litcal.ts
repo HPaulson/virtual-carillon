@@ -181,6 +181,52 @@ function hydrateCachedDay(day: LiturgicalDay): LiturgicalDay {
   };
 }
 
+/** Convert the HA Liturgical Calendar get_day response into the engine contract. */
+export function dayFromHomeAssistant(raw: {
+  date: string;
+  event_key: string;
+  name: string;
+  grade: number;
+  grade_label?: string;
+  season: string;
+  common?: string[];
+  other_events?: Array<{
+    event_key: string;
+    name: string;
+    grade: number;
+    grade_label?: string;
+    season: string;
+    common?: string[];
+  }>;
+}): LiturgicalDay | undefined {
+  const day = normaliseCalendar(
+    [
+      {
+        date: raw.date,
+        season: raw.season,
+        events: [raw, ...(raw.other_events ?? [])].map((event) => ({
+          event_key: event.event_key,
+          name: event.name,
+          grade: event.grade,
+          grade_lcl: event.grade_label,
+          liturgical_season: event.season,
+          common: event.common,
+          color: 'colors' in event ? event.colors : undefined,
+        })),
+      },
+    ],
+    'home_assistant:liturgical_calendar',
+  )[0];
+  if (day) {
+    const primary = day.celebrations.find((event) => event.key === raw.event_key);
+    if (primary) {
+      day.celebrations = [primary, ...day.celebrations.filter((event) => event !== primary)];
+      day.primaryCelebration = primary;
+    }
+  }
+  return day;
+}
+
 function normaliseCalendar(value: unknown, source: string): LiturgicalDay[] {
   const root = isRecord(value) && 'litcal' in value ? value.litcal : value;
   const entries: Array<[string | undefined, unknown]> = Array.isArray(root)

@@ -16,3 +16,7 @@ __pycache__/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Portable native assets are part of the integration release.
+!native/custom_components/virtual_carillon_native/data/
+!native/custom_components/virtual_carillon_native/data/*

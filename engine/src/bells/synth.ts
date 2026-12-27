@@ -45,6 +45,14 @@ export function synthesizeBell(options: BellRenderOptions = {}): Float32Array {
   const frames = Math.max(1, Math.ceil(duration * sampleRate));
   const output = new Float32Array(frames * 2);
   const velocity = clamp(options.velocity ?? 1, 0, 1.5);
+  // Very low bells need a little voicing help on laptop and smart-speaker
+  // playback. Keep the fundamental, but remove only the least reproducible
+  // sub-bass energy; the natural upper modes are left untouched.
+  const lowRegister = lowRegisterFactor(frequency);
+  const audibleDistance =
+    lowRegister > 0
+      ? { ...distance, reflectionMix: distance.reflectionMix * (1 - lowRegister * 0.5) }
+      : distance;
   const normalizer = Math.max(
     1,
     bell.partials.reduce((sum, partial) => sum + partial.amplitude, 0),
@@ -56,7 +64,10 @@ export function synthesizeBell(options: BellRenderOptions = {}): Float32Array {
     let modal = 0;
     for (const [index, partial] of bell.partials.entries()) {
       const partialFrequency = frequency * partial.ratio;
-      const attenuation = Math.exp(-Math.pow(partialFrequency / distance.highCutHz, 1.12) * 0.7);
+      const lowEndTrim =
+        partialFrequency < 150 ? 1 - lowRegister * (0.38 * (1 - partialFrequency / 150)) : 1;
+      const attenuation =
+        lowEndTrim * Math.exp(-Math.pow(partialFrequency / distance.highCutHz, 1.12) * 0.7);
       const phase = 2 * Math.PI * partialFrequency * t + (partial.phase ?? index * 0.31);
       const secondMode = Math.sin(phase * (1 + (partial.beating ?? 0.001))) * 0.34;
       const firstMode = Math.sin(phase + (partial.detune ?? 0) * t);
@@ -72,7 +83,7 @@ export function synthesizeBell(options: BellRenderOptions = {}): Float32Array {
       (1 - Math.exp(-frame / Math.max(1, 0.0007 * sampleRate))) * Math.exp(-t / strikeDecay);
     const strike =
       strikeEnvelope *
-      distance.attackGain *
+      audibleDistance.attackGain *
       (0.62 * Math.sin(2 * Math.PI * frequency * 3.9 * t + 0.7) +
         0.28 * Math.sin(2 * Math.PI * frequency * 6.7 * t + 1.9) +
         0.16 * Math.sin(2 * Math.PI * frequency * 10.3 * t + 2.8));
@@ -82,7 +93,11 @@ export function synthesizeBell(options: BellRenderOptions = {}): Float32Array {
     output[frame * 2 + 1] = mono * (1 + pan);
   }
 
-  return applyDistanceModel(output, sampleRate, distance);
+  return applyDistanceModel(output, sampleRate, audibleDistance);
+}
+
+function lowRegisterFactor(frequency: number): number {
+  return clamp((300 - frequency) / 150, 0, 1);
 }
 
 export function applyDistanceModel(
@@ -164,8 +179,7 @@ function presetAsDefinition(preset: BellPreset, frequency?: number): BellDefinit
     size: preset.instrument === 'tower-bell' || preset.instrument === 'clock-tower' ? 0.85 : 0.42,
     loudness: preset.instrument === 'tower-bell' || preset.instrument === 'clock-tower' ? 1 : 0.72,
     attack: preset.attack,
-    tailSeconds:
-      Math.max(preset.duration, ...preset.partials.map((partial) => partial.decay)) * 2.7 + 1,
+    tailSeconds: Math.max(preset.duration, ...preset.partials.map((partial) => partial.decay)) + 1,
     stereo: preset.stereo,
     partials: preset.partials,
   };

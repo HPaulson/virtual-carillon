@@ -8,7 +8,7 @@ Follow the [main README](../README.md) for the three installation paths, includi
 
 The integration sends the API token as a request header rather than putting it in the URL. After setup, change the LitCal calendar in **Configure → Settings**.
 
-<img width="570" height="659" alt="Screenshot 2026-09-04 at 00 33 51" src="https://github.com/user-attachments/assets/eb15bceb-ce51-4f79-9e77-f4959871f907" />
+<img width="570" height="659" alt="Virtual Carillon integration setup" src="https://github.com/user-attachments/assets/eb15bceb-ce51-4f79-9e77-f4959871f907" />
 
 ## Browse and play
 
@@ -23,7 +23,7 @@ Select an item, then choose any working Home Assistant media player. The integra
 
 **Automatic hymn** is a virtual item intended for Home Assistant automations. When Home Assistant resolves it for playback, Virtual Carillon selects a hymn for today’s LitCal context and streams it. It does not create or run a saved Virtual Carillon schedule, although existing schedule history for the local date can affect repeat avoidance.
 
-<img width="428" height="812" alt="Screenshot 2026-09-04 at 00 34 08" src="https://github.com/user-attachments/assets/51e64c4c-2415-44dd-b1c1-b29f8f88ae64" />
+<img width="428" height="812" alt="Virtual Carillon in the Home Assistant media browser" src="https://github.com/user-attachments/assets/51e64c4c-2415-44dd-b1c1-b29f8f88ae64" />
 
 ## Actions
 
@@ -96,13 +96,13 @@ data:
 
 The action always evaluates the requested date with the selected LitCal calendar. An unfiltered request uses the current celebration and season. `feast_ids`, `seasons`, and `rank` require a matching LitCal day, so a request with those fields does not play when its condition does not match.
 
-If the engine cannot reach its hymn library or no eligible hymn exists, the action fails with a descriptive Home Assistant log message. The media-browser item uses the direct selection endpoint, which can use a neutral context if LitCal is unavailable. A scheduled Automatic routine requires a LitCal day; if that day cannot be obtained, the routine records the reason in the Home Assistant log and does not play an unrelated fallback hymn.
+If the engine cannot reach its hymn library or no eligible hymn exists, the action fails with a descriptive Home Assistant log message. The media-browser item uses the direct selection endpoint, which can use a neutral context if standalone LitCal is unavailable. When a Home Assistant calendar sensor is selected, a failed calendar lookup prevents playback. A scheduled Automatic routine requires a LitCal day; if that day cannot be obtained, the routine records the reason in the Home Assistant log and does not play an unrelated fallback hymn.
 
 ## Create schedules
 
 Open **Settings → Devices & services → Virtual Carillon → Configure**.
 
-<img width="439" height="317" alt="Screenshot 2026-09-04 at 00 34 36" src="https://github.com/user-attachments/assets/4469eb62-b381-435c-be0b-ce83e5f6bcbd" />
+<img width="439" height="317" alt="Virtual Carillon configuration menu" src="https://github.com/user-attachments/assets/4469eb62-b381-435c-be0b-ce83e5f6bcbd" />
 
 ### 1. Turn on schedules and choose LitCal
 
@@ -110,9 +110,11 @@ In **Settings**:
 
 - Turn on **Enable schedules**. This master switch controls Westminster and every saved routine.
 - Choose the **LitCal calendar**: `general`, `US`, `IT`, `NL`, `VA`, or `CA`. Every Automatic routine uses this calendar to select a hymn for the date.
+- Optionally select a **Liturgical Calendar Today sensor** to use its national or diocesan calendar for the requested date.
+- Set **Hymn tune passes (1–10)** to repeat synthesized hymns through the Home Assistant audio proxy. The default is 1.
 - Choose **Playback distance**. It changes the generated sound heard through Home Assistant: `near`, `church-grounds`, `quarter-mile`, `half-mile` (the default), or `one-mile`.
 
-<img width="435" height="846" alt="Screenshot 2026-09-04 at 00 35 26" src="https://github.com/user-attachments/assets/5686b851-5707-4172-b2d7-9d362a528e89" />
+<img width="435" height="846" alt="Virtual Carillon settings" src="https://github.com/user-attachments/assets/5686b851-5707-4172-b2d7-9d362a528e89" />
 
 ### 2. Configure Westminster Chimes, if wanted
 
@@ -164,9 +166,9 @@ Leave **Volume (%)** blank to preserve each player’s present volume. If you en
 
 The Category form offers Marian, Christological, Eucharistic, Holy Spirit, Passion, Resurrection, Saints, Angels, Apostles, Martyrs, Virgins, Doctors of the Church, Religious, Praise, Thanksgiving, Confidence in God, Contemplative, Incarnation, Penitential, and Psalm.
 
-<img width="1424" height="596" alt="Screenshot 2026-09-04 at 00 36 02" src="https://github.com/user-attachments/assets/49e104b7-2921-49bc-889a-a339fa18eb89" />
+<img width="1424" height="596" alt="Virtual Carillon schedule editor" src="https://github.com/user-attachments/assets/49e104b7-2921-49bc-889a-a339fa18eb89" />
 
-<img width="1429" height="910" alt="Screenshot 2026-09-04 at 00 36 29" src="https://github.com/user-attachments/assets/d05e1d13-e32a-4f59-b211-32f7f64b5d41" />
+<img width="1429" height="910" alt="Virtual Carillon routine configuration" src="https://github.com/user-attachments/assets/d05e1d13-e32a-4f59-b211-32f7f64b5d41" />
 
 For an automatic schedule, **Liturgy of the Hours preference** is a preference only:
 
@@ -181,11 +183,11 @@ For an automatic schedule, **Liturgy of the Hours preference** is a preference o
 
 The preference is subordinate to a good feast, saint, category, or season match. It affects hymn selection only; it does not change when the routine runs.
 
-The schedule is saved in the engine’s SQLite data directory and survives restarts. Home Assistant checks it each minute, claims due events, and sends the resulting audio to the selected players. You do not need a separate Home Assistant automation for a standard routine.
+Choose **Save all** in the configuration menu to save your changes. The schedule is saved in the engine’s SQLite data directory and survives restarts. Home Assistant checks it each minute, claims due events, and sends the resulting audio to the selected players. You do not need a separate Home Assistant automation for a standard routine.
 
 ## Status sensor
 
-The **Virtual Carillon Status** sensor reports `online` when the integration can reach the engine and `offline` when it cannot. Its attributes include outputs, Bluetooth diagnostics, recent engine events, assets, hymn metadata, the selected LitCal calendar, and today’s normalized LitCal day. This is useful for a dashboard or troubleshooting, but it is not required for normal use.
+The **Virtual Carillon Status** sensor reports `online` when the integration can reach the engine and `offline` when it cannot. Its attributes include outputs, Bluetooth diagnostics, recent engine events, compact asset and hymn lists, the selected LitCal calendar, and today’s normalized LitCal day. The asset and hymn lists contain IDs, names, and types. Use `/api/hymns` for full hymn metadata. This is useful for a dashboard or troubleshooting, but it is not required for normal use.
 
 ## Advanced automations
 
@@ -196,3 +198,21 @@ For example, this automation waits five minutes after I arrive home, then plays 
 <p align="center">
   <img width="1680" height="912" alt="Home Assistant automation that plays a seasonal automatic hymn five minutes after arriving home" src="https://github.com/user-attachments/assets/8ca655de-b097-41f5-a401-21a4b5462ad0">
 </p>
+
+## Liturgical Calendar and hymn length
+
+In **Configure → Settings**, optionally select the Liturgical Calendar Today
+sensor. Choose the main Today sensor for the desired national or diocesan
+calendar. The integration uses the calendar's `get_day` action for both
+scheduled and on-demand selection. If no sensor is selected, the engine uses
+its existing standalone LitCal setting. Calendar-dependent playback stops
+when the selected HA calendar cannot supply the requested day.
+
+Set **Hymn tune passes** to 1–10 to control instrumental repetitions on the HA
+audio proxy. The default is 1. This applies to all synthesized hymn assets
+played through the proxy. Imported recordings and bell signals are unchanged.
+Listen to a preview before scheduling longer performances.
+
+## Native candidate
+
+For parallel staging, migration and rollback, see [the native integration guide](../native/README.md). The instructions above describe the current server-backed release.
