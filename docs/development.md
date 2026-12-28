@@ -7,8 +7,8 @@ The development domain allows isolated testing. The release builder converts
 it to the `virtual_carillon` domain and packages the HACS ZIP.
 
 - `config_flow.py` contains setup and schedule options.
-- `coordinator.py` loads the catalog, selects hymns and records schedule claims.
-- `schedule_runner.py` and `scheduling.py` handle timed playback.
+- `coordinator.py` loads the catalog, selects hymns.
+- Home Assistant automations handle timed playback using the optional blueprints.
 - `media_source.py` exposes the library and serves rendered audio to players.
 - `render.py` mixes the bundled bell samples into WAV files.
 - `selection.py` matches catalog tags to calendar information.
@@ -16,6 +16,9 @@ it to the `virtual_carillon` domain and packages the HACS ZIP.
 The catalog and five sample banks are in the integration’s `data` directory.
 Audio is rendered in an executor and cached in Home Assistant storage. The
 cache is limited to 256 MiB; older files are removed as needed.
+
+New schedules are created in Home Assistant. The integration does not run a
+built-in scheduler.
 
 ## Checks
 

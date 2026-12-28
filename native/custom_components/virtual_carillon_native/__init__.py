@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -12,11 +13,11 @@ from .const import (
     SERVICE_SELECT_HYMN,
     SERVICE_STOP,
 )
-from .coordinator import CarillonCoordinator
+from .coordinator import CalendarUnavailableError, CarillonCoordinator
 from .media_source import VirtualCarillonAudioView
-from .schedule_runner import ScheduleRunner
 
 PLATFORMS = ["sensor"]
+_LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
@@ -62,7 +63,12 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         if "date" in options:
             options["date_value"] = options.pop("date")
         for coordinator in hass.data[DOMAIN].values():
-            await coordinator.async_select_hymn(media_players=media_players, **options)
+            try:
+                await coordinator.async_select_hymn(media_players=media_players, **options)
+            except CalendarUnavailableError as err:
+                if not call.data.get("skip_if_unavailable"):
+                    raise
+                _LOGGER.warning("Skipping hymn selection: %s", err)
 
     service_schema = vol.Schema({}, extra=vol.ALLOW_EXTRA)
     hass.services.async_register(DOMAIN, SERVICE_PLAY, async_play, schema=vol.Schema({vol.Required("asset"): str}, extra=vol.ALLOW_EXTRA))
@@ -79,6 +85,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
         vol.Optional("seed"): vol.Any(str, int),
         vol.Optional("recent_exclusion"): vol.All(vol.Coerce(int), vol.Range(min=0)),
         vol.Optional("date"): str,
+        vol.Optional("skip_if_unavailable", default=False): bool,
     }, extra=vol.ALLOW_EXTRA))
     return True
 
@@ -88,9 +95,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     coordinator = CarillonCoordinator(hass, entry.entry_id, options)
     await coordinator.async_initialize()
     hass.data[DOMAIN][entry.entry_id] = coordinator
-    runner = ScheduleRunner(hass, coordinator)
-    await runner.async_setup()
-    hass.data.setdefault(f"{DOMAIN}_schedule_runners", {})[entry.entry_id] = runner
     entry.async_on_unload(entry.add_update_listener(_async_update_options))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -101,10 +105,16 @@ async def _async_update_options(hass: HomeAssistant, entry: ConfigEntry) -> None
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    runner = hass.data.get(f"{DOMAIN}_schedule_runners", {}).pop(entry.entry_id, None)
-    if runner:
-        await runner.async_unload()
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         hass.data[DOMAIN].pop(entry.entry_id, None)
     return unloaded
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Keep existing settings when upgrading the config entry."""
+    if entry.version > 2:
+        return False
+    if entry.version == 1:
+        hass.config_entries.async_update_entry(entry, version=2)
+    return True

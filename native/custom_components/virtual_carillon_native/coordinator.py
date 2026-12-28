@@ -1,4 +1,4 @@
-"""Local catalog, rendering and scheduling for the parallel integration."""
+"""Local catalog, rendering and liturgical hymn selection."""
 from __future__ import annotations
 
 import asyncio
@@ -9,15 +9,18 @@ import secrets
 from urllib.parse import quote
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.storage import Store
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .const import MEDIA_SOURCE_PREFIX
 from . import render, selection
-from .scheduling import matches, westminster_asset
 
 _LOGGER = logging.getLogger(__name__)
+
+
+class CalendarUnavailableError(HomeAssistantError):
+    """The configured calendar cannot supply a celebration."""
 
 
 class CarillonCoordinator(DataUpdateCoordinator):
@@ -26,10 +29,7 @@ class CarillonCoordinator(DataUpdateCoordinator):
         self.calendar_sensor = options.get("calendar_sensor")
         self.litcal_calendar = options.get("litcal_calendar", "general")
         self.distance_profile = options.get("distance_profile", "half-mile")
-        self.schedule = options.get("schedule", {})
         self.cache = Path(hass.config.path(".storage", "virtual_carillon_native", "audio"))
-        self.store = Store(hass, 1, f"virtual_carillon_native.{entry_id}")
-        self.history = {}
         self.token = secrets.token_urlsafe(32)
         self._render_lock = asyncio.Lock()
         self._renders = {}
@@ -39,11 +39,14 @@ class CarillonCoordinator(DataUpdateCoordinator):
                          update_interval=timedelta(seconds=30))
 
     async def async_initialize(self):
-        self.history = await self.store.async_load() or {}
         await self.async_config_entry_first_refresh()
 
     async def async_calendar_context(self, day: str):
         if not self.calendar_sensor:
+            return None
+        state = self.hass.states.get(self.calendar_sensor)
+        if state is None or state.state in ("unknown", "unavailable"):
+            self._calendar_cache = None
             return None
         if self._calendar_cache and self._calendar_cache[0] == day:
             return self._calendar_cache[1]
@@ -96,7 +99,7 @@ class CarillonCoordinator(DataUpdateCoordinator):
             options.get(k) for k in ("feast_ids", "seasons", "rank")))
         day = await self.async_calendar_context(day_string) if needs_calendar else None
         if needs_calendar and day is None:
-            raise ValueError("Select a working Liturgical Calendar sensor in Native settings")
+            raise CalendarUnavailableError("Select a working Liturgical Calendar Today sensor in settings")
         if not self._played or self._played[0] != day_string:
             self._played = [day_string]
         asset = selection.select(self.data["catalog"], day, options, [*self._played[1:], *played])
@@ -128,70 +131,3 @@ class CarillonCoordinator(DataUpdateCoordinator):
         if not asset:
             raise ValueError("No matching hymn")
         await self.async_play(asset, media_players)
-
-    async def async_claim_schedule(self, now):
-        config = self.schedule
-        if not config.get("enabled"):
-            return {}
-        slot = now.strftime("%Y-%m-%dT%H:%M%z")
-        if slot in self.history:
-            return {}
-        actions, diagnostics = [], []
-        westminster = config.get("westminster", {})
-        asset = westminster_asset(westminster, now)
-        if asset and westminster.get("mediaPlayers"):
-            actions.append({"asset": asset, "mediaPlayers": westminster["mediaPlayers"],
-                            "volume": westminster.get("volume")})
-        def duration(asset):
-            item = next((a for a in self.data["catalog"]["assets"] if a["id"] == asset), None)
-            if not item:
-                return 0
-            return item["playbackSeconds"].get(str(self.verses if item["type"] == "hymn" else 1), 0)
-
-        for action in actions:
-            action["durationSeconds"] = duration(action["asset"])
-        pending = 0
-        reserved = []
-        for routine in config.get("routines", []):
-            if not routine.get("enabled", True) or not matches(routine.get("trigger", {}), now):
-                continue
-            for action in routine.get("actions", []):
-                if action.get("type") == "delay":
-                    seconds = max(0, min(86400, float(action.get("seconds", 0))))
-                    if actions:
-                        actions[-1]["waitAfterSeconds"] = actions[-1].get("waitAfterSeconds", 0) + seconds
-                    else:
-                        pending += seconds
-                    continue
-                if not action.get("mediaPlayers"):
-                    continue
-                asset = action.get("asset")
-                if action.get("type") == "select_hymn":
-                    options = {snake: action[camel] for snake, camel in (
-                        ("strategy", "strategy"), ("fixed_asset_id", "fixedAssetId"),
-                        ("category_ids", "categoryIds"), ("feast_ids", "feastIds"),
-                        ("seasons", "seasons"), ("rank", "rank"), ("offices", "offices"),
-                        ("canonical_hours", "canonicalHours"), ("seed", "seed"),
-                        ("recent_exclusion", "recentExclusion")) if camel in action}
-                    try:
-                        asset = await self.async_choose(options, now.date().isoformat(), reserved)
-                    except ValueError as err:
-                        diagnostics.append({"level": "error", "message": str(err)})
-                        continue
-                if not asset:
-                    continue
-                reserved.append(asset)
-                actions.append({"asset": asset, "mediaPlayers": action["mediaPlayers"],
-                                "volume": action.get("volume"), "waitBeforeSeconds": pending,
-                                "durationSeconds": duration(asset)})
-                pending = 0
-        if not actions:
-            return {"diagnostics": diagnostics}
-        self.history[slot] = "claimed"
-        self.history = dict(list(self.history.items())[-500:])
-        await self.store.async_save(self.history)
-        return {"claimed": True, "slotKey": slot, "actions": actions, "diagnostics": diagnostics}
-
-    async def async_complete_schedule(self, slot_key, status, message=None):
-        self.history[slot_key] = status
-        await self.store.async_save(self.history)

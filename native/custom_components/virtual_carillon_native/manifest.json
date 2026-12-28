@@ -1,7 +1,7 @@
 {
   "domain": "virtual_carillon_native",
   "name": "Virtual Carillon Native",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "documentation": "https://github.com/HPaulson/ha-virtual-carillon",
   "issue_tracker": "https://github.com/HPaulson/ha-virtual-carillon/issues",
   "codeowners": [],

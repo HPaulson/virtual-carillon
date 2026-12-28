@@ -36,25 +36,6 @@ with ZipFile(args.output, "w", ZIP_DEFLATED, compresslevel=6) as archive:
             manifest = json.loads(content)
             manifest["version"] = args.version
             content = json.dumps(manifest, indent=2) + "\n"
-        if name == "config_flow.py":
-            content = content.replace("VERSION = 1", "VERSION = 2", 1)
-        if name == "__init__.py":
-            content += '''
-
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Retain existing settings and leave unsaved server schedules disabled."""
-    if entry.version > 2:
-        return False
-    if entry.version == 1:
-        from .config_flow import _normalise_schedule
-        options = {**entry.data, **entry.options}
-        schedule = _normalise_schedule(
-            options.get("schedule"), litcal_calendar=options.get("litcal_calendar", "general")
-        )
-        updated = {**entry.options, "schedule": schedule}
-        hass.config_entries.async_update_entry(entry, options=updated, version=2)
-    return True
-'''
         archive.writestr(name, content.encode())
     brand = source.parents[2] / "custom_components/virtual_carillon/brand"
     for file in sorted(brand.glob("*")):
