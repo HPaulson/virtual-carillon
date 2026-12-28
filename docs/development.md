@@ -6,7 +6,7 @@ The Home Assistant source is in `native/custom_components/virtual_carillon_nativ
 The development domain allows isolated testing. The release builder converts
 it to the `virtual_carillon` domain and packages the HACS ZIP.
 
-- `config_flow.py` contains setup and schedule options.
+- `config_flow.py` contains setup and playback options.
 - `coordinator.py` loads the catalog, selects hymns.
 - Home Assistant automations handle timed playback using the optional blueprints.
 - `media_source.py` exposes the library and serves rendered audio to players.

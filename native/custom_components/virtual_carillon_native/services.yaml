@@ -27,7 +27,7 @@ select_hymn:
     strategy:
       required: false
       example: random
-      description: Fixed uses fixed_asset_id when supplied; random chooses a matching hymn; sequential cycles through matching hymns while the engine is running.
+      description: Fixed uses fixed_asset_id when supplied; random chooses a matching hymn; sequential cycles through matching hymns while the integration is loaded.
       selector:
         select:
           options: [fixed, random, sequential]

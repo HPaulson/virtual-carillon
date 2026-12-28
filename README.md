@@ -82,5 +82,9 @@ To choose a hymn for the day's celebration, call
 `virtual_carillon.select_hymn` with a speaker target and `strategy: random`.
 For a devotional selection, add a category such as `marian`.
 
-See [setup and playback](docs/home-assistant.md) and
-[repertoire sources](docs/repertoire-sources.md) for details.
+See [setup and playback](docs/home-assistant.md), the [action reference](docs/actions.md)
+and [repertoire sources](docs/repertoire-sources.md) for details.
+
+## License
+
+[MIT License](LICENSE)
