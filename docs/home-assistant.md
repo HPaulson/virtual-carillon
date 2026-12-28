@@ -44,10 +44,9 @@ and signals are unaffected.
 
 Approximate durations at the half-mile distance
 
-| Hymn | 1 pass | 5 passes | 10 passes |
-| --- | --- | --- | --- |
-| Holy God, We Praise Thy Name | 1:04 | 4:25 | 8:36 |
-| Stephani Victoria | 0:32 | 2:07 | 4:12 |
+- **Holy God, We Praise Thy Name** takes 1:04 for one pass, 4:25 for five
+  and 8:36 for ten.
+- **Stephani Victoria** takes 0:32 for one pass, 2:07 for five and 4:12 for ten.
 
 The settings picker uses *Holy God, We Praise Thy Name* as its reference.
 Actual duration varies by hymn. Choose one pass for a short selection or
@@ -91,8 +90,8 @@ target:
 ## Select a hymn
 
 `virtual_carillon.select_hymn` chooses and plays a hymn. Calendar selection
-uses the configured Today sensor. If the calendar is unavailable, selection
-requires it and the action reports an error. Set `skip_if_unavailable: true`
+uses the configured Today sensor. If the calendar is unavailable, the action
+reports an error. Set `skip_if_unavailable: true`
 to log a warning and skip playback instead. Category-only selection can
 run without a calendar.
 
