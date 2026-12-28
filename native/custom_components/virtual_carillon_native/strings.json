@@ -3,179 +3,33 @@
     "step": {
       "user": {
         "title": "Set up Virtual Carillon Native",
-        "description": "Select the Liturgical Calendar sensor for automatic hymns. Manual playback works without a calendar.",
+        "description": "Choose the Today sensor for your calendar, such as the US Today sensor. Season and reading sensors are not used. If no choices appear, add or enable Liturgical Calendar and reopen setup. You can leave this empty for manual playback.",
         "data": {
-          "calendar_sensor": "Liturgical Calendar sensor"
+          "calendar_sensor": "Liturgical Calendar Today sensor"
         }
       }
     },
-    "error": {},
+    "error": {
+      "invalid_calendar": "Choose a Today sensor from Liturgical Calendar."
+    },
     "abort": {
       "already_configured": "Virtual Carillon Native is already configured."
     }
   },
   "options": {
     "step": {
-      "init": {
-        "title": "Virtual Carillon Native schedules",
-        "description": "Set the overall schedule and LitCal calendar, configure Westminster Chimes, and add routines. Manual plays one exact asset, Category chooses a hymn from selected categories, and Automatic chooses a hymn from the liturgical calendar.",
-        "menu_options": {
-          "global": "Settings",
-          "westminster": "Westminster Chimes",
-          "add_routine": "Schedule: Add",
-          "edit_routine": "Schedule: Edit",
-          "remove_routine": "Schedule: Remove",
-          "finish": "Save all"
-        }
-      },
-      "global": {
-        "title": "Settings",
-        "description": "Configure schedules, the liturgical calendar sensor, hymn passes and playback distance.",
+      "settings": {
+        "title": "Virtual Carillon settings",
+        "description": "Choose the Today sensor for automatic hymn selection. If no choices appear, add or enable Liturgical Calendar and reopen settings. Hymn length counts instrumental tune passes. Times shown are approximate for Holy God, We Praise Thy Name at the half-mile distance. Actual length varies by hymn.",
         "data": {
-          "schedule_enabled": "Enable schedules",
-          "calendar_sensor": "Liturgical Calendar sensor",
-          "verses": "Hymn tune passes (1–10)",
+          "calendar_sensor": "Liturgical Calendar Today sensor",
+          "verses": "Hymn length",
           "distance_profile": "Playback distance"
-        }
-      },
-      "westminster": {
-        "title": "Westminster Chimes",
-        "description": "Choose the cadence, days, optional daily window, volume, and media players. At the hour, Virtual Carillon Native plays the full Westminster sequence and the correct count of hour strikes.",
-        "data": {
-          "westminster_enabled": "Enable Westminster",
-          "westminster_cadence": "Every",
-          "westminster_days": "Days",
-          "westminster_not_before": "Never before",
-          "westminster_not_after": "Never after",
-          "volume": "Volume (%)",
-          "westminster_media_players": "Media players"
-        }
-      },
-      "add_routine": {
-        "title": "Choose schedule mode",
-        "description": "Manual plays one specific asset or hymn. Category chooses a hymn from selected categories. Automatic uses the selected LitCal calendar to choose a hymn for the day.",
-        "data": {
-          "play_type": "Mode"
-        }
-      },
-      "add_routine_manual": {
-        "title": "Configure Manual playback",
-        "description": "Choose the exact asset or hymn to play, then set its times, days, media players, optional window, and volume.",
-        "data": {
-          "routine_name": "Name (optional)",
-          "routine_enabled": "Enable schedule",
-          "asset": "Specific asset or hymn",
-          "times": "Times (HH:MM, comma separated)",
-          "weekdays": "Days",
-          "not_before": "Never before",
-          "not_after": "Never after",
-          "media_players": "Media players",
-          "volume": "Volume (%)"
-        }
-      },
-      "add_routine_category": {
-        "title": "Configure Category playback",
-        "description": "Choose one or more hymn categories, then set the times, days, media players, optional window, and volume.",
-        "data": {
-          "routine_name": "Name (optional)",
-          "routine_enabled": "Enable schedule",
-          "category_ids": "Hymn categories",
-          "times": "Times (HH:MM, comma separated)",
-          "weekdays": "Days",
-          "not_before": "Never before",
-          "not_after": "Never after",
-          "media_players": "Media players",
-          "volume": "Volume (%)"
-        }
-      },
-      "add_routine_automatic": {
-        "title": "Configure Automatic playback",
-        "description": "Automatic mode uses the date’s LitCal context. The canonical-hour setting is a preference for selecting a hymn; it does not set the routine’s time.",
-        "data": {
-          "routine_name": "Name (optional)",
-          "routine_enabled": "Enable schedule",
-          "canonical_hour": "Liturgy of the Hours preference",
-          "times": "Times (HH:MM, comma separated)",
-          "weekdays": "Days",
-          "not_before": "Never before",
-          "not_after": "Never after",
-          "media_players": "Media players",
-          "volume": "Volume (%)"
-        }
-      },
-      "edit_routine": {
-        "title": "Edit a schedule",
-        "data": {
-          "routine_id": "Schedule"
-        }
-      },
-      "edit_routine_mode": {
-        "title": "Choose schedule mode",
-        "description": "Manual plays one specific asset or hymn. Category chooses a hymn from selected categories. Automatic uses the selected LitCal calendar to choose a hymn for the day.",
-        "data": {
-          "play_type": "Mode"
-        }
-      },
-      "edit_routine_manual": {
-        "title": "Edit Manual playback",
-        "description": "Change the selected asset or hymn, times, days, media players, optional window, or volume.",
-        "data": {
-          "routine_name": "Name (optional)",
-          "routine_enabled": "Enable schedule",
-          "asset": "Specific asset or hymn",
-          "times": "Times (HH:MM, comma separated)",
-          "weekdays": "Days",
-          "not_before": "Never before",
-          "not_after": "Never after",
-          "media_players": "Media players",
-          "volume": "Volume (%)"
-        }
-      },
-      "edit_routine_category": {
-        "title": "Edit Category playback",
-        "description": "Change the hymn categories, times, days, media players, optional window, or volume.",
-        "data": {
-          "routine_name": "Name (optional)",
-          "routine_enabled": "Enable schedule",
-          "category_ids": "Hymn categories",
-          "times": "Times (HH:MM, comma separated)",
-          "weekdays": "Days",
-          "not_before": "Never before",
-          "not_after": "Never after",
-          "media_players": "Media players",
-          "volume": "Volume (%)"
-        }
-      },
-      "edit_routine_automatic": {
-        "title": "Edit Automatic playback",
-        "description": "Automatic mode uses the date’s LitCal context. The canonical-hour setting is a preference for selecting a hymn; it does not set the routine’s time.",
-        "data": {
-          "routine_name": "Name (optional)",
-          "routine_enabled": "Enable schedule",
-          "canonical_hour": "Liturgy of the Hours preference",
-          "times": "Times (HH:MM, comma separated)",
-          "weekdays": "Days",
-          "not_before": "Never before",
-          "not_after": "Never after",
-          "media_players": "Media players",
-          "volume": "Volume (%)"
-        }
-      },
-      "remove_routine": {
-        "title": "Remove a schedule",
-        "data": {
-          "routine_id": "Schedule"
         }
       }
     },
     "error": {
-      "asset_required": "Choose an asset or hymn for Manual mode.",
-      "category_required": "Choose at least one hymn category for Category mode.",
-      "invalid_times": "Enter one or more times in HH:MM format, separated by commas.",
-      "media_players_required": "Select at least one Home Assistant media player."
-    },
-    "abort": {
-      "cannot_connect": "The schedule could not be saved to Virtual Carillon Native."
+      "invalid_calendar": "Choose a Today sensor from Liturgical Calendar."
     }
   },
   "services": {

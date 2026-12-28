@@ -1,78 +1,116 @@
-# Home Assistant guide
+# Home Assistant setup and playback
 
-## Install and set up
+Virtual Carillon renders its bell and hymn library inside Home Assistant.
+Speakers retrieve the generated audio from Home Assistant. Make sure the
+speakers can reach its configured URL.
 
-1. In HACS, add `https://github.com/HPaulson/ha-virtual-carillon` as a custom
-   **Integration** repository if it is not already listed.
-2. Download **Virtual Carillon** and restart Home Assistant when prompted.
+## Install
+
+1. Open **Settings → Marketplace → Add from link** and enter
+   `https://github.com/HPaulson/ha-virtual-carillon`.
+2. Install Virtual Carillon and restart Home Assistant when prompted.
 3. Open **Settings → Devices & services → Add integration** and select
    **Virtual Carillon**.
-4. Select a Liturgical Calendar sensor if you want automatic hymn selection.
-   You can leave it blank for manual playback.
+4. Select a Liturgical Calendar Today sensor for automatic selection,
+   or leave it blank for manual playback.
 
-The integration needs a media player that can reach your Home Assistant URL.
-For a manual installation, extract the contents of `virtual_carillon.zip`
-from the [latest release](https://github.com/HPaulson/ha-virtual-carillon/releases/latest)
-into `config/custom_components/virtual_carillon/`, then restart Home Assistant.
+For a manual installation, extract `virtual_carillon.zip` from the
+[releases page](https://github.com/HPaulson/ha-virtual-carillon/releases) into
+`/config/custom_components/virtual_carillon/` and restart Home Assistant.
 
-## Browse and play
-
-Open **Media → Media browser → Virtual Carillon**. Browse all assets, bells,
-sequences or hymns. Hymns can also be browsed by season. Select **Automatic
-hymn** to choose a hymn using the configured calendar when the item is played.
-
-For playback from an automation or script, use
-[`virtual_carillon.play`](actions.md#play-an-asset). The status sensor reports
-whether the integration is online and exposes the asset and hymn counts,
-calendar sensor, playback distance and hymn passes.
-
-## Settings
+## Configure
 
 Open **Settings → Devices & services → Virtual Carillon → Configure**.
 
-- **Settings** controls the master **Enable schedules** switch, calendar
-  sensor, hymn tune passes (1–10) and playback distance.
-- **Playback distance** selects the bell sample profile: Near, Church Grounds,
-  Quarter Mile, Half Mile or One Mile.
-- **Hymn tune passes** controls how many times a hymn tune is performed.
-  Written variants are used when available, and accompaniment can change
-  between passes. Longer settings take more time and disk space to render.
+### Liturgical Calendar Today sensor
 
-Choose **Save all** to apply changes. Schedules start disabled.
+Choose the Today sensor for the calendar you want to follow. For example,
+a US calendar may have the entity ID
+`sensor.liturgical_calendar_us_today`. Entity IDs can be renamed. The picker
+shows the calendar name and its current entity ID.
 
-## Westminster Chimes
+The Today sensor identifies the primary celebration. Season, color, rank and
+reading sensors do not identify the calendar for this purpose. If no choices
+appear, add or enable an entry in Liturgical Calendar and reopen Configure.
+If you have renamed or removed a sensor, select the current Today sensor.
+Manual playback and category-only selection work without a calendar.
 
-In **Configure → Westminster Chimes**, enable Westminster and select media
-players. Choose every 15 minutes, every 30 minutes or hourly, the days to run,
-an optional earliest and latest time, and an optional volume percentage.
-At the hour, the sequence includes the corresponding number of strikes.
-Enable the master schedule switch under **Settings**, then choose **Save all**.
+### Hymn length
 
-## Routines
+A pass is one traversal of the instrumental tune. Five passes play the tune
+five times, with accompaniment variations and written stanza variants where
+available. The count does not guarantee five distinct written verses. Bells
+and signals are unaffected.
 
-Choose **Schedule: Add** in Configure. Select a mode:
+Approximate durations at the half-mile distance
 
-- **Manual** plays a specific bell, sequence or hymn.
-- **Category** selects a hymn from the categories you choose.
-- **Automatic** selects a hymn using the configured liturgical calendar.
-  The optional Liturgy of the Hours preference influences selection.
+| Hymn | 1 pass | 5 passes | 10 passes |
+| --- | --- | --- | --- |
+| Holy God, We Praise Thy Name | 1:04 | 4:25 | 8:36 |
+| Stephani Victoria | 0:32 | 2:07 | 4:12 |
 
-For each routine, enter an optional name, enable it, enter times as
-comma-separated `HH:MM` values, choose days and media players, and optionally
-set a time window and volume. Use **Schedule: Edit** or **Schedule: Remove**
-to change an existing routine. Choose **Save all** when finished.
+The settings picker uses *Holy God, We Praise Thy Name* as its reference.
+Actual duration varies by hymn. Choose one pass for a short selection or
+five to ten for a longer performance.
 
-Times use Home Assistant’s local time zone. The Hours preference affects the
-hymn choice; the times field controls when it plays.
+### Playback distance
 
-## Troubleshooting
+Choose **Near**, **Church Grounds**, **Quarter Mile**, **Half Mile** or
+**One Mile** to change the bell sound. Play the test bell at a comfortable
+speaker volume to compare profiles.
 
-- If a player cannot open audio, check that it can reach the Home Assistant
-  URL. Audio is rendered on demand, so the first play can take longer.
-- If an Automatic routine does not play, check the selected Liturgical
-  Calendar sensor and the Home Assistant logs. A calendar day is required for
-  automatic selection.
-- If a schedule does not run, check both the master switch and the routine’s
-  enabled switch, days, time window and selected players.
-- Scheduled slots are recorded before playback to avoid duplicate starts
-  after a restart. A failed slot is not automatically retried.
+```yaml
+action: virtual_carillon.play
+target:
+  entity_id: media_player.kitchen
+data:
+  asset: test-bell
+```
+
+## Browse and play
+
+Open **Media → Virtual Carillon** to browse bells, signals and hymns.
+Use the asset ID in `virtual_carillon.play` to play it from an automation.
+
+```yaml
+action: virtual_carillon.play
+target:
+  entity_id: media_player.kitchen
+data:
+  asset: salve-regina
+```
+
+Stop playback on the target player with
+
+```yaml
+action: virtual_carillon.stop
+target:
+  entity_id: media_player.kitchen
+```
+
+## Select a hymn
+
+`virtual_carillon.select_hymn` chooses and plays a hymn. Calendar selection
+uses the configured Today sensor. If the calendar is unavailable, selection
+requires it and the action reports an error. Set `skip_if_unavailable: true`
+to log a warning and skip playback instead. Category-only selection can
+run without a calendar.
+
+```yaml
+action: virtual_carillon.select_hymn
+target:
+  entity_id: media_player.kitchen
+data:
+  strategy: random
+  category_ids:
+    - marian
+```
+
+Use `strategy: sequential` to cycle through matching hymns while the
+integration is running. For a fixed selection use `strategy: fixed` and
+`fixed_asset_id: salve-regina`. The action fields also support feast IDs,
+seasons, rank, Office preferences and an optional date. Office preferences
+influence selection and do not set the playback time.
+
+See [Hymn selection](automatic-mode.md) for selection behavior and
+[Home Assistant automations](automations.md) for scheduling examples.

@@ -1,0 +1,86 @@
+blueprint:
+  name: Virtual Carillon calendar hymn
+  description: Select a hymn for the configured Liturgical Calendar at a chosen time.
+  domain: automation
+  source_url: https://github.com/HPaulson/ha-virtual-carillon/blob/main/blueprints/automation/virtual_carillon/calendar_hymn.yaml
+  input:
+    players:
+      name: Speakers
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    play_time:
+      name: Playback time
+      default: "08:00:00"
+      selector:
+        time: {}
+    weekdays:
+      name: Days
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: Monday, value: mon}
+            - {label: Tuesday, value: tue}
+            - {label: Wednesday, value: wed}
+            - {label: Thursday, value: thu}
+            - {label: Friday, value: fri}
+            - {label: Saturday, value: sat}
+            - {label: Sunday, value: sun}
+    hours:
+      name: Liturgy of the Hours preference
+      description: Optional preferences for selection. Playback uses the time above.
+      default: []
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: Matins, value: matins}
+            - {label: Lauds, value: lauds}
+            - {label: Daytime, value: daytime}
+            - {label: Vespers, value: vespers}
+            - {label: Compline, value: compline}
+    set_volume:
+      name: Set speaker volume
+      default: false
+      selector:
+        boolean: {}
+    volume:
+      name: Volume percent
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: slider
+
+variables:
+  set_volume: !input set_volume
+  volume: !input volume
+triggers:
+  - trigger: time
+    at: !input play_time
+conditions:
+  - condition: time
+    weekday: !input weekdays
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ set_volume }}"
+    then:
+      - action: media_player.volume_set
+        target:
+          entity_id: !input players
+        data:
+          volume_level: "{{ (volume | float) / 100 }}"
+  - action: virtual_carillon.select_hymn
+    target:
+      entity_id: !input players
+    data:
+      strategy: random
+      canonical_hours: !input hours
+      skip_if_unavailable: true
+mode: single

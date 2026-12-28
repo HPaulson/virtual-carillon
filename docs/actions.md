@@ -44,6 +44,8 @@ Optional fields include:
 - `rank` checks the celebration’s rank. `date` evaluates a date in
   `YYYY-MM-DD` form instead of today.
 - `canonical_hours` favors matching Hours of the Liturgy themes.
+- `skip_if_unavailable: true` logs a warning and skips playback if the
+  required calendar is unavailable.
 - `seed` makes a random choice reproducible. `recent_exclusion` controls
   recent-hymn avoidance for unseeded selection.
 

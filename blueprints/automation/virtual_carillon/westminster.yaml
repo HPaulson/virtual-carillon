@@ -1,0 +1,95 @@
+blueprint:
+  name: Virtual Carillon Westminster
+  description: Play Westminster chimes on selected Home Assistant speakers.
+  domain: automation
+  source_url: https://github.com/HPaulson/ha-virtual-carillon/blob/main/blueprints/automation/virtual_carillon/westminster.yaml
+  input:
+    players:
+      name: Speakers
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    cadence:
+      name: Chime frequency
+      default: "15"
+      selector:
+        select:
+          options:
+            - {label: Every 15 minutes, value: "15"}
+            - {label: Every 30 minutes, value: "30"}
+            - {label: Every hour, value: "60"}
+    weekdays:
+      name: Days
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options:
+            - {label: Monday, value: mon}
+            - {label: Tuesday, value: tue}
+            - {label: Wednesday, value: wed}
+            - {label: Thursday, value: thu}
+            - {label: Friday, value: fri}
+            - {label: Saturday, value: sat}
+            - {label: Sunday, value: sun}
+    after:
+      name: Start of chime window
+      default: "00:00:00"
+      selector:
+        time: {}
+    before:
+      name: End of chime window
+      default: "23:59:59"
+      selector:
+        time: {}
+    set_volume:
+      name: Set speaker volume
+      default: false
+      selector:
+        boolean: {}
+    volume:
+      name: Volume percent
+      default: 50
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+          mode: slider
+
+variables:
+  cadence: !input cadence
+  set_volume: !input set_volume
+  volume: !input volume
+triggers:
+  - trigger: time_pattern
+    minutes: "/15"
+    seconds: "0"
+conditions:
+  - condition: template
+    value_template: "{{ now().minute % (cadence | int) == 0 }}"
+  - condition: time
+    after: !input after
+    before: !input before
+    weekday: !input weekdays
+actions:
+  - if:
+      - condition: template
+        value_template: "{{ set_volume }}"
+    then:
+      - action: media_player.volume_set
+        target:
+          entity_id: !input players
+        data:
+          volume_level: "{{ (volume | float) / 100 }}"
+  - action: virtual_carillon.play
+    target:
+      entity_id: !input players
+    data:
+      asset: >-
+        {% set minute = now().minute %}
+        {{ 'westminster-hour-' ~ (now().hour % 12 or 12) if minute == 0 else
+           {15: 'westminster-quarter', 30: 'westminster-half',
+            45: 'westminster-three-quarter'}[minute] }}
+mode: single

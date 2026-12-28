@@ -4,79 +4,65 @@
   <img src="custom_components/virtual_carillon/brand/logo@2x.png" alt="Virtual Carillon" width="480">
 </p>
 
-Virtual Carillon turns your Home Assistant speakers into a Catholic church
-carillon. Ring Westminster chimes, schedule the Angelus, or play a hymn for
-the day's celebration.
+Virtual Carillon brings Catholic church bells and instrumental hymn arrangements
+to your Home Assistant speakers. Browse the repertoire in the Media browser,
+play a favorite hymn, or use Home Assistant automations to ring the bells and
+select music for the day's celebration.
 
 ## Repertoire
 
-The library includes bells, sequences and 69 hymns. Browse the collection in
-**Media → Virtual Carillon**. Hymns can be browsed together or by season.
+The library includes Westminster chimes, the Angelus, liturgical signals and
+69 hymns. Open **Media → Virtual Carillon** to browse the collection.
 
-A few selections from the library
+- **Westminster Chimes** includes quarter, half, three-quarter and hourly
+  sequences, with separate hour-strike counts.
+- **Holy God, We Praise Thy Name** and **Salve Regina** offer familiar praise
+  and Marian tunes.
+- **To Jesus’ Heart All Burning** is available for Sacred Heart devotions.
+- **Stephani Victoria** and **Joannes Postquam Senuit** are selections for
+  Saints Stephen and John.
 
-- **Westminster Chimes** for quarter hours, half hours or the hour.
-- **Angelus** for the midday or evening prayer.
-- **Salve Regina** and **Holy God, We Praise Thy Name** for Marian and praise routines.
-- **To Jesus’ Heart All Burning** for a devotion to the Sacred Heart.
-- **Stephani Victoria** and **Joannes Postquam Senuit** for Saints Stephen and John.
-
-Hymn performances can use 1–10 instrumental tune passes. Written stanza
-variants are used where available, with accompaniment variations across passes.
+Hymn length controls how many times the instrumental tune plays, from one to
+ten passes. Arrangements use written stanza variants where available and vary
+the accompaniment across passes.
 
 ## Install
 
-You need Home Assistant and a working media player that can reach the Home
-Assistant URL. Automatic feast-day selection also needs a configured
-[Liturgical Calendar](https://github.com/HPaulson/ha-liturgical-calendar)
-Today sensor.
-
-1. In HACS, open **Custom repositories** and add
-   `https://github.com/HPaulson/ha-virtual-carillon` as an **Integration**.
-2. Download **Virtual Carillon** and restart Home Assistant when prompted.
+1. Open **Settings → Marketplace → Add from link** and enter
+   `https://github.com/HPaulson/ha-virtual-carillon`.
+2. Install **Virtual Carillon** and restart Home Assistant when prompted.
 3. Open **Settings → Devices & services → Add integration** and select
    **Virtual Carillon**.
-4. Select a Liturgical Calendar sensor if you want automatic hymns.
-   Open **Configure** to set up speakers and schedules.
+4. For calendar-based selection, choose your **Liturgical Calendar Today**
+   sensor. You can leave it empty for manual playback.
 
-For a manual installation, download `virtual_carillon.zip` from the
-[releases page](https://github.com/HPaulson/ha-virtual-carillon/releases),
-extract its contents into `/config/custom_components/virtual_carillon/`, and
-restart Home Assistant.
+Your speakers must be able to reach Home Assistant to retrieve the generated
+audio. For automatic hymn selection, install and configure
+[Liturgical Calendar](https://github.com/HPaulson/ha-liturgical-calendar).
 
-## Schedule in Home Assistant
+## Settings
 
 Open **Settings → Devices & services → Virtual Carillon → Configure**.
 
-- **Settings** sets the calendar sensor, hymn tune passes and playback
-  distance. Turn on **Enable schedules** when your routines are ready.
-- **Westminster Chimes** sets a 15-minute, 30-minute or hourly cadence, days,
-  optional time window, volume and speakers. At the hour, the sequence includes
-  the correct number of strikes.
-- **Manual** plays a specific bell, signal or hymn. Use it for the Angelus or
-  a favorite hymn at a fixed time.
-- **Category** chooses from a hymn category such as Marian or Eucharistic.
-  Use it for variety within a devotion.
-- **Automatic** chooses a hymn using the selected calendar's celebration and
-  season. An optional Liturgy of the Hours preference influences selection.
+- **Liturgical Calendar Today sensor** identifies the calendar and its primary
+  celebration. Choose the Today sensor for your region, such as
+  `sensor.liturgical_calendar_us_today` if that is its entity ID.
+- **Hymn length** sets the number of instrumental tune passes. At the half-mile
+  distance, five passes of *Holy God, We Praise Thy Name* take about 4:25.
+  Duration varies by hymn.
+- **Playback distance** changes the bell sound, from near to one mile.
 
-For each routine, choose times, days, speakers and optional volume or time
-limits. Choose **Save all** to save your changes. Automatic selection requires
-an available calendar sensor. The Hours preference does not set the playback time.
+## Automations
 
-### Starting points
+Use Home Assistant time triggers, conditions and speaker targets to schedule
+playback. Optional blueprints cover
+[Westminster](blueprints/automation/virtual_carillon/westminster.yaml),
+[Angelus](blueprints/automation/virtual_carillon/angelus.yaml) and
+[calendar hymns](blueprints/automation/virtual_carillon/calendar_hymn.yaml).
+See the [automation guide](docs/automations.md) for import steps and examples.
 
-- **Hourly chimes** — Westminster, every hour, 08:00–20:00.
-- **Angelus** — Manual, `angelus`, 12:00 and 18:00.
-- **Morning hymn** — Category, Marian, 08:00.
-- **Feast-day hymn** — Automatic, your Liturgical Calendar sensor.
-
-## Play from an automation
-
-Browse the library in **Media → Virtual Carillon**, or call
-`virtual_carillon.play` with an asset ID and a media player. This example
-plays the test bell when someone arrives home. Replace the entity IDs with
-your own.
+This automation plays the test bell when someone arrives home. Replace the
+entity IDs with your own.
 
 ```yaml
 alias: Ring the carillon on arrival
@@ -92,14 +78,9 @@ actions:
       asset: test-bell
 ```
 
-## More information
+To choose a hymn for the day's celebration, call
+`virtual_carillon.select_hymn` with a speaker target and `strategy: random`.
+For a devotional selection, add a category such as `marian`.
 
-- [Home Assistant setup and options](docs/home-assistant.md)
-- [Hymn selection](docs/automatic-mode.md)
-- [Actions](docs/actions.md)
-- [Repertoire sources](docs/repertoire-sources.md)
-- [Contributing](CONTRIBUTING.md)
-
-## License
-
-[MIT License](LICENSE)
+See [setup and playback](docs/home-assistant.md) and
+[repertoire sources](docs/repertoire-sources.md) for details.

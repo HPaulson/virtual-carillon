@@ -86,3 +86,7 @@ select_hymn:
       required: false
       description: Liturgical date in YYYY-MM-DD form to evaluate instead of today.
       selector: { date: {} }
+    skip_if_unavailable:
+      required: false
+      description: Log a warning and skip playback when the required calendar is unavailable.
+      selector: { boolean: {} }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0
+
+- Schedule playback with Home Assistant automations and optional Westminster, Angelus and calendar hymn blueprints.
+- Simplify settings to the Liturgical Calendar Today sensor, hymn length and playback distance.
+- Remove the built-in scheduler. Recreate saved routines as HA automations before updating.
+
 ## v1
 
 - Schedule Westminster Chimes, fixed assets, category hymns and automatic

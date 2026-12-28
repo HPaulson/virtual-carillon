@@ -2,7 +2,6 @@
 from array import array
 import importlib.util
 import json
-from datetime import datetime
 from pathlib import Path
 import tempfile
 import unittest
@@ -22,7 +21,6 @@ def module(name):
 
 render = module("render")
 selection = module("selection")
-scheduling = module("scheduling")
 
 
 class NativeTests(unittest.TestCase):
@@ -98,16 +96,7 @@ class NativeTests(unittest.TestCase):
         self.assertIsNotNone(selection.select(self.catalog, None, {"category_ids": ["marian"]}))
         self.assertIsNone(selection.select(self.catalog, None, {}))
 
-    def test_schedule_overnight_and_westminster(self):
-        trigger = {"weekdays": ["mon"], "notBefore": "22:00", "notAfter": "06:00",
-                   "frequency": "hourly"}
-        self.assertTrue(scheduling.matches(trigger, datetime(2026, 12, 29, 5)))
-        self.assertFalse(scheduling.matches(trigger, datetime(2026, 12, 29, 7)))
-        config = {"enabled": True, "cadence": "every_15"}
-        self.assertEqual(scheduling.westminster_asset(config, datetime(2026, 12, 28, 13, 0)),
-                         "westminster-hour-1")
-        self.assertEqual(scheduling.westminster_asset(config, datetime(2026, 12, 28, 13, 45)),
-                         "westminster-three-quarter")
+
 
     def test_ten_pass_render(self):
         hymn = next(a for a in self.catalog["assets"] if a["type"] == "hymn")
